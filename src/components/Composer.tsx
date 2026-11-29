@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../lib/i18n";
 
 export interface QuickChip {
   label: string;
@@ -49,7 +50,7 @@ export function Composer({
             <span className="undo-icon" aria-hidden="true">
               ↺
             </span>
-            Pichli entry hatao
+            {t("composer.undo")}
             <span className="undo-count">{undo.seconds}s</span>
           </button>
         </div>
@@ -59,7 +60,7 @@ export function Composer({
         <div className="pending-bar">
           <span>{pendingQuestion}</span>
           <button type="button" onClick={onCancelPending}>
-            Chhodo
+            {t("composer.dismiss")}
           </button>
         </div>
       ) : null}
@@ -73,12 +74,16 @@ export function Composer({
           onClick={onTalk}
           disabled={busy}
           aria-busy={busy}
-          aria-label={listening ? "Sunna band karo" : "Bolna shuru karo"}
+          aria-label={listening ? t("composer.talkStop") : t("composer.talkStart")}
         >
           <span className="talk-ring" aria-hidden="true" />
           <MicIcon />
           <span className="talk-label">
-            {listening ? "Sun raha hoon…" : busy ? "Likh raha hoon…" : "Bol"}
+            {listening
+              ? t("composer.listening")
+              : busy
+                ? t("composer.saving")
+                : t("composer.talk")}
           </span>
         </button>
 
@@ -94,8 +99,8 @@ export function Composer({
               <span className="switch-knob" />
             </span>
             <span className="switch-text">
-              Hands-free
-              <small>rush mode</small>
+              {t("composer.handsFree")}
+              <small>{t("composer.rush")}</small>
             </span>
           </label>
 
@@ -105,17 +110,12 @@ export function Composer({
             aria-expanded={typing}
             onClick={() => setTyping((v) => !v)}
           >
-            {typing ? "Band karo" : "Type karke likho"}
+            {typing ? t("composer.close") : t("composer.type")}
           </button>
         </div>
       </div>
 
-      {!supported ? (
-        <p className="composer-note">
-          Is browser mein mic support nahi hai. Neeche se type karke ya quick button se likh
-          sakte hain.
-        </p>
-      ) : null}
+      {!supported ? <p className="composer-note">{t("composer.noMic")}</p> : null}
       {error ? <p className="composer-error">{error}</p> : null}
 
       {typing ? (
@@ -132,10 +132,10 @@ export function Composer({
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Jaise: Sunita didi ka 250 jama kar lo"
-            aria-label="Hinglish entry type kijiye"
+            placeholder={t("composer.placeholder")}
+            aria-label={t("composer.inputAria")}
           />
-          <button type="submit">Likho</button>
+          <button type="submit">{t("composer.submit")}</button>
         </form>
       ) : null}
 

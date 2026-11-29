@@ -1,6 +1,8 @@
 import type { RestockItem } from "../types";
 import { formatDate, formatTime } from "../lib/store";
 import { formatQty } from "../lib/numbers";
+import { t } from "../lib/i18n";
+import { Illustration } from "./Illustration";
 
 interface Props {
   items: RestockItem[];
@@ -14,14 +16,15 @@ export function Restock({ items, onToggle }: Props) {
   return (
     <div className="panel">
       <div className="panel-head">
-        <h2>Kal ki restock list</h2>
-        <span className="panel-note">{open.length} baaki</span>
+        <h2>{t("restock.title")}</h2>
+        <span className="panel-note">{t("restock.note", { n: open.length })}</span>
       </div>
 
       {items.length === 0 ? (
-        <p className="panel-empty">
-          List khaali hai. Boliye — “kal ke liye 2 peti Fortune oil mangwana hai”.
-        </p>
+        <div className="panel-empty-block">
+          <Illustration kind="restock" />
+          <p className="panel-empty">{t("restock.empty")}</p>
+        </div>
       ) : null}
 
       <ul className="restock-list">
@@ -31,7 +34,10 @@ export function Restock({ items, onToggle }: Props) {
               type="button"
               className="restock-check"
               aria-pressed={item.done}
-              aria-label={`${item.name} ${item.done ? "baaki" : "aagaya"} mark karo`}
+              aria-label={t("restock.mark", {
+                name: item.name,
+                state: item.done ? t("restock.pending") : t("restock.done"),
+              })}
               onClick={() => onToggle(item.id)}
             >
               {item.done ? "✓" : ""}

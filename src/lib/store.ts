@@ -10,6 +10,7 @@ import {
   migrateLegacy,
   seedDemoGraph,
 } from "./graph";
+import { t } from "./i18n";
 
 const STORAGE_KEY = "bolokhata.graph.v1";
 const LEGACY_KEY = "bolokhata.ledger.v1";
@@ -195,6 +196,18 @@ class LedgerStore {
     this.persist();
     this.emit();
   }
+
+  /** Wipes every customer, entry and restock item. Used by Settings → Clear all data. */
+  clearAll() {
+    this.history = [];
+    this.snapshot = {
+      graph: { version: 2, customers: [], nodes: [], restock: [] },
+      undoUntil: 0,
+      undoLabel: null,
+    };
+    this.persist();
+    this.emit();
+  }
 }
 
 export const ledgerStore = new LedgerStore();
@@ -238,7 +251,7 @@ export function todayTotals(graph: LedgerGraph) {
 }
 
 export function eventLabel(node: LedgerNode): string {
-  return node.kind === "credit" ? "Udhaar" : "Jama";
+  return node.kind === "credit" ? t("khaata.udhaar") : t("khaata.jama");
 }
 
 export function formatDate(at: number): string {
@@ -251,31 +264,38 @@ export function formatTime(at: number): string {
 
 export function reminderMessage(view: CustomerView): string {
   const lines = [
-    `Namaste ${view.customer.name} ji 🙏`,
+    t("reminder.greeting", { name: view.customer.name }),
     "",
-    "BoloKhata hisaab:",
-    `Udhaar baaki: ₹${view.balance.toLocaleString("en-IN")}`,
+    t("reminder.title"),
+    t("reminder.due", { amount: view.balance.toLocaleString("en-IN") }),
   ];
 
   const open = view.credits.filter((credit) => creditRemaining(credit) > 0).slice(0, 6);
   if (open.length) {
     lines.push("");
-    lines.push("Baaki bills:");
+    lines.push(t("reminder.bills"));
     open.forEach((credit) => {
       const paid = Math.round((credit.amount - creditRemaining(credit)) * 100) / 100;
       const items = credit.items.length ? ` (${credit.items.join(", ")})` : "";
-      const paidText = paid > 0 ? ` — ₹${paid} jama, ₹${creditRemaining(credit)} baaki` : "";
+      const paidText =
+        paid > 0
+          ? t("reminder.partial", {
+              paid,
+              left: creditRemaining(credit),
+              amount: credit.amount,
+            })
+          : "";
       lines.push(`+₹${credit.amount} ${formatDate(credit.at)}${items}${paidText}`);
     });
   }
 
   if (view.advance > 0) {
     lines.push("");
-    lines.push(`Advance jama: ₹${view.advance}`);
+    lines.push(t("reminder.advance", { amount: view.advance }));
   }
 
   lines.push("");
-  lines.push("Kripya payment kar dijiye. Dhanyavaad!");
+  lines.push(t("reminder.closing"));
   return lines.join("\n");
 }
 

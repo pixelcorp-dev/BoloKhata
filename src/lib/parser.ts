@@ -1,5 +1,6 @@
 import type { Customer } from "../types";
 import { findNumbers, isMoneyWord, MEASURE_UNITS, tokenize } from "./numbers";
+import { joinOr, t } from "./i18n";
 
 export type Direction = "udhaar" | "jama";
 
@@ -222,7 +223,7 @@ function parseLedger(text: string, customers: Customer[]): Command {
   if (pool.length === 0) {
     return {
       type: "ignored",
-      reason: 'Rakam samajh nahi aayi. Jaise boliye: "Ramesh ke khaate mein 140 likho."',
+      reason: t("parse.noAmount"),
     };
   }
 
@@ -232,13 +233,13 @@ function parseLedger(text: string, customers: Customer[]): Command {
     if (!name) {
       return {
         type: "ignored",
-        reason: 'Pehle naam boliye, phir rakam — "Ramesh ke khaate mein 140 likho".',
+        reason: t("parse.nameFirst"),
       };
     }
     const canonical = matchCustomers(name, customers)[0]?.name ?? titleCase(name);
     return {
       type: "clarify",
-      question: `${uniqueValues.join(" ya ")}? Kaun si rakam likhu?`,
+      question: t("parse.whichAmount", { values: joinOr(uniqueValues.map(String)) }),
       pending: {
         kind: "amount",
         direction,
@@ -256,7 +257,7 @@ function parseLedger(text: string, customers: Customer[]): Command {
   if (!guess) {
     return {
       type: "ignored",
-      reason: 'Kiska khaata? Naam ke saath boliye — "Ramesh Sharma ke khaate mein 140 likho."',
+      reason: t("parse.whose"),
     };
   }
 
@@ -264,7 +265,7 @@ function parseLedger(text: string, customers: Customer[]): Command {
   if (matches.length > 1) {
     return {
       type: "clarify",
-      question: `${matches.map((m) => m.name).join(" ya ")}?`,
+      question: `${joinOr(matches.map((m) => m.name))}?`,
       pending: {
         kind: "customer",
         direction,
@@ -347,12 +348,12 @@ export function parseCommands(
 ): Command[] {
   const tokens = tokenize(raw);
   if (tokens.length === 0) {
-    return [{ type: "ignored", reason: "Kuch sunai nahi diya." }];
+    return [{ type: "ignored", reason: t("parse.nothing") }];
   }
   const padded = ` ${tokens.join(" ")} `;
 
   if (options.requireVerb && !has(padded, ACTION_VERBS)) {
-    return [{ type: "ignored", reason: "Chatter ignore kiya — command verb nahi mila." }];
+    return [{ type: "ignored", reason: t("parse.chatter") }];
   }
 
   if (has(padded, UNDO_WORDS) || (padded.includes(" galti ") && padded.includes(" pichl"))) {

@@ -1,4 +1,7 @@
+import { useState } from "react";
 import type { LegalTab } from "../lib/legal";
+import { LANGUAGE_NAMES, LANGUAGES, t, useLang } from "../lib/i18n";
+import { setTheme, useTheme } from "../lib/settings";
 
 interface Props {
   onStart: () => void;
@@ -6,6 +9,10 @@ interface Props {
 }
 
 export function Welcome({ onStart, onLegal }: Props) {
+  const { lang, setLang } = useLang();
+  const theme = useTheme();
+  const [agreed, setAgreed] = useState(false);
+
   return (
     <div className="welcome">
       <div className="welcome-glow" aria-hidden="true" />
@@ -21,21 +28,61 @@ export function Welcome({ onStart, onLegal }: Props) {
         </span>
         <span className="brand-text">
           <span className="brand-name">BoloKhata</span>
-          <span className="brand-tag">Bolo, likh do.</span>
+          <span className="brand-tag">{t("brand.tag")}</span>
         </span>
       </header>
 
+      <div className="welcome-prefs">
+        <div className="welcome-langs" role="group" aria-label={t("lang.choose")}>
+          <span className="welcome-langs-label">{t("lang.choose")}</span>
+          <div className="lang-options">
+            {LANGUAGES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className={`lang-option ${code === lang ? "is-active" : ""}`}
+                aria-pressed={code === lang}
+                onClick={() => setLang(code)}
+              >
+                {LANGUAGE_NAMES[code]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="welcome-langs" role="group" aria-label={t("theme.choose")}>
+          <span className="welcome-langs-label">{t("welcome.theme")}</span>
+          <div className="lang-options">
+            <button
+              type="button"
+              className={`lang-option ${theme === "light" ? "is-active" : ""}`}
+              aria-pressed={theme === "light"}
+              onClick={() => setTheme("light")}
+            >
+              <span aria-hidden="true">☀</span> {t("theme.light")}
+            </button>
+            <button
+              type="button"
+              className={`lang-option ${theme === "dark" ? "is-active" : ""}`}
+              aria-pressed={theme === "dark"}
+              onClick={() => setTheme("dark")}
+            >
+              <span aria-hidden="true">☾</span> {t("theme.dark")}
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className="welcome-copy">
-        <span className="welcome-eyebrow">Kirana ka voice khaata</span>
+        <span className="welcome-eyebrow">{t("welcome.eyebrow")}</span>
         <h1>
-          Bol kar likho,
+          {t("welcome.h1a")}
           <br />
-          hisaab <em>yaad</em> rahe.
+          {t("welcome.h1b")}
+          <em>{t("welcome.h1em")}</em>
+          {t("welcome.h1c")}
         </h1>
-        <p>
-          Udhaar, jama aur restock — ek hi jagah, bas bol kar. Aapka data sirf aapke phone mein
-          rehta hai.
-        </p>
+        <p>{t("welcome.body")}</p>
       </div>
 
       <HeroIllustration />
@@ -44,37 +91,59 @@ export function Welcome({ onStart, onLegal }: Props) {
         <li>
           <span className="point-dot point-dot--green" aria-hidden="true" />
           <span>
-            <strong>Bolo, entry ho gayi</strong>
-            <small>“Ramesh ke khaate mein 140 doodh likho”</small>
+            <strong>{t("welcome.p1t")}</strong>
+            <small>{t("welcome.p1d")}</small>
           </span>
         </li>
         <li>
           <span className="point-dot point-dot--indigo" aria-hidden="true" />
           <span>
-            <strong>Har bill ka status</strong>
-            <small>Paid, aadha paid, yaa baaki — apne aap.</small>
+            <strong>{t("welcome.p2t")}</strong>
+            <small>{t("welcome.p2d")}</small>
           </span>
         </li>
         <li>
           <span className="point-dot point-dot--amber" aria-hidden="true" />
           <span>
-            <strong>WhatsApp reminder</strong>
-            <small>Ek tap mein taiyaar message.</small>
+            <strong>{t("welcome.p3t")}</strong>
+            <small>{t("welcome.p3d")}</small>
           </span>
         </li>
       </ul>
 
       <div className="welcome-actions">
-        <button type="button" className="welcome-cta" onClick={onStart}>
-          Shuru kijiye
+        <label className={`consent ${agreed ? "is-on" : ""}`}>
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(event) => setAgreed(event.target.checked)}
+          />
+          <span className="consent-box" aria-hidden="true">
+            {agreed ? "✓" : ""}
+          </span>
+          <span className="consent-text">{t("welcome.consent")}</span>
+        </label>
+
+        <button
+          type="button"
+          className="welcome-cta"
+          onClick={onStart}
+          disabled={!agreed}
+          aria-describedby={agreed ? undefined : "consent-hint"}
+        >
+          {t("welcome.cta")}
           <span aria-hidden="true">→</span>
         </button>
 
-        <p className="welcome-note">
-          Mic ki permission agle step par maangi jayegi. Aap kabhi bhi band kar sakte hain.
-        </p>
+        {!agreed ? (
+          <p className="consent-hint" id="consent-hint">
+            {t("welcome.consentHint")}
+          </p>
+        ) : null}
 
-        <nav className="welcome-legal" aria-label="Legal">
+        <p className="welcome-note">{t("welcome.note")}</p>
+
+        <nav className="welcome-legal" aria-label={t("welcome.legalAria")}>
           <button type="button" onClick={() => onLegal("privacy")}>
             Privacy
           </button>
@@ -98,7 +167,7 @@ function HeroIllustration() {
       className="welcome-art"
       viewBox="0 0 360 240"
       role="img"
-      aria-label="Dukaan counter, mic bubble aur paise ka hisaab"
+      aria-label={t("welcome.artAria")}
     >
       <ellipse cx="180" cy="216" rx="138" ry="13" fill="#1b1b20" />
 

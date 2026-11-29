@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { asrPreference, synthesizeSpeech, transcribeAudio, voiceConfig } from "./voice";
+import { getLang, speechLang, t } from "./i18n";
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -57,7 +58,7 @@ interface DictationOptions {
  * when `VITE_ASR_PROVIDER=assemblyai`, or in `auto` mode when the browser has no
  * recognizer. Hands-free streaming stays on Web Speech.
  */
-export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
+export function useDictation({ lang = speechLang(), onFinal }: DictationOptions) {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
   const begin = useCallback(() => {
     const Recognizer = getRecognizer();
     if (!Recognizer) {
-      setError("Is browser mein voice recognition nahi hai. Neeche type karke likh sakte hain.");
+      setError(t("speech.noRecognition"));
       return;
     }
     try {
@@ -123,9 +124,9 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
       if (event.error === "no-speech" || event.error === "aborted") return;
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         keepAlive.current = false;
-        setError("Mic permission band hai. Browser settings mein allow kijiye.");
+        setError(t("speech.micBlocked"));
       } else if (event.error === "network") {
-        setError("Voice service se connection nahi bana. Type karke likh sakte hain.");
+        setError(t("speech.network"));
       }
     };
 
@@ -158,7 +159,7 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
     recorderRef.current = null;
     setListening(false);
     if (blob.size === 0) {
-      setError("Kuch record nahi hua. Dobara boliye.");
+      setError(t("speech.nothingRecorded"));
       return;
     }
 
@@ -168,13 +169,13 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
       // A newer recording (or a reset) started while we were waiting: drop this result.
       if (session !== sessionRef.current) return;
       if (text) finalRef.current(text);
-      else setError("Awaz samajh nahi aayi. Dobara boliye.");
+      else setError(t("speech.notUnderstood"));
     } catch (caught) {
       if (session !== sessionRef.current) return;
       setError(
         caught instanceof Error
           ? `AssemblyAI: ${caught.message}`
-          : "AssemblyAI se jawab nahi aaya. Type karke likh sakte hain.",
+          : t("speech.asrFailed"),
       );
     } finally {
       if (session === sessionRef.current) setBusy(false);
@@ -183,7 +184,7 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
 
   async function startRecording(session: number): Promise<void> {
     if (!recorderSupported()) {
-      setError("Is browser mein recording support nahi hai. Type karke likh sakte hain.");
+      setError(t("speech.noRecording"));
       return;
     }
     try {
@@ -211,7 +212,7 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
       setListening(true);
       setError(null);
     } catch {
-      setError("Mic permission band hai. Browser settings mein allow kijiye.");
+      setError(t("speech.micBlocked"));
     }
   }
 
@@ -300,12 +301,15 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
   return { listening, interim, error, busy, start, stop, pause, resume, setError };
 }
 
-const HINDI_VOICE_HINTS = ["hi-in", "hi_in", "hindi", "hi"];
+const VOICE_HINTS: Record<string, string[]> = {
+  hi: ["hi-in", "hi_in", "hindi", "hi"],
+  en: ["en-in", "en_in", "english", "en"],
+};
 
 function pickVoice(): SpeechSynthesisVoice | null {
   if (!ttsSupported()) return null;
   const voices = window.speechSynthesis.getVoices();
-  for (const hint of HINDI_VOICE_HINTS) {
+  for (const hint of VOICE_HINTS[getLang() === "en" ? "en" : "hi"]) {
     const found = voices.find((v) => v.lang.toLowerCase().startsWith(hint));
     if (found) return found;
   }
@@ -343,7 +347,7 @@ function browserSpeak(text: string, onEnd: () => void): void {
   synth.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "hi-IN";
+  utterance.lang = speechLang();
   utterance.rate = 1.02;
   utterance.pitch = 1;
   const voice = pickVoice();

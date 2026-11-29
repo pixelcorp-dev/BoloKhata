@@ -8,8 +8,11 @@ import {
   formatTime,
 } from "../lib/store";
 import { rupees } from "../lib/numbers";
+import { t, useLang } from "../lib/i18n";
+import { Illustration } from "./Illustration";
 
 export function Entries({ graph }: { graph: LedgerGraph }) {
+  useLang();
   const nameById = new Map(graph.customers.map((customer) => [customer.id, customer.name]));
   const balanceById = new Map(customerViews(graph).map((view) => [view.customer.id, view.balance]));
   const events = allEvents(graph).slice(0, 40);
@@ -17,12 +20,15 @@ export function Entries({ graph }: { graph: LedgerGraph }) {
   return (
     <div className="panel">
       <div className="panel-head">
-        <h2>Poora record</h2>
-        <span className="panel-note">{events.length} events</span>
+        <h2>{t("entries.title")}</h2>
+        <span className="panel-note">{t("entries.note", { n: events.length })}</span>
       </div>
 
       {events.length === 0 ? (
-        <p className="panel-empty">Abhi koi entry nahi. Pehli entry bol kar likhiye.</p>
+        <div className="panel-empty-block">
+          <Illustration kind="history" />
+          <p className="panel-empty">{t("entries.empty")}</p>
+        </div>
       ) : null}
 
       <ul className="entry-list entry-list--flat">
@@ -38,22 +44,24 @@ export function Entries({ graph }: { graph: LedgerGraph }) {
                   {isCredit ? (
                     <span className={`status-chip is-${creditStatus(node)}`}>
                       {creditStatus(node) === "paid"
-                        ? "Paid"
+                        ? t("status.paid")
                         : creditStatus(node) === "partial"
-                          ? `${rupees(creditPaid(node))} paid`
-                          : "Baaki"}
+                          ? t("status.partial", { amount: rupees(creditPaid(node)) })
+                          : t("status.baaki")}
                     </span>
                   ) : (
-                    <span className="status-chip is-paid">Jama</span>
+                    <span className="status-chip is-paid">{t("khaata.jama")}</span>
                   )}
                 </span>
                 <span className="entry-meta">
-                  {nameById.get(node.customerId) ?? "Customer"}
+                  {nameById.get(node.customerId) ?? t("entries.customer")}
                   {isCredit && node.items.length ? ` · ${node.items.join(", ")}` : ""}
                   {!isCredit && node.allocations.length
-                    ? ` · ${node.allocations.length} bill settle`
+                    ? ` · ${t("payment.settled", { n: node.allocations.length })}`
                     : ""}
-                  {balance !== undefined ? ` · baaki ${rupees(balance)}` : ""}
+                  {balance !== undefined
+                    ? ` · ${t("entries.balance", { amount: rupees(balance) })}`
+                    : ""}
                 </span>
               </span>
               <span className="entry-time">

@@ -5,6 +5,7 @@ import { Entries } from "./components/Entries";
 import { Khaata } from "./components/Khaata";
 import { Legal } from "./components/Legal";
 import { Restock } from "./components/Restock";
+import { Settings } from "./components/Settings";
 import { Welcome } from "./components/Welcome";
 import type { LegalTab } from "./lib/legal";
 import {
@@ -32,6 +33,8 @@ import {
   useDictation,
 } from "./lib/speech";
 import { voiceConfig } from "./lib/voice";
+import { joinOr, speechLang, t, useLang } from "./lib/i18n";
+import { acceptConsent, consentCurrent, useVoiceReplies } from "./lib/settings";
 import type { LedgerGraph } from "./types";
 
 type Tab = "khaata" | "restock" | "entries";
@@ -40,6 +43,8 @@ type Source = "voice" | "tap";
 const ONBOARD_KEY = "bolokhata.onboarded.v1";
 
 function readOnboarded(): boolean {
+  // A stored consent is required, so an old install (or a policy change) asks again.
+  if (!consentCurrent()) return false;
   try {
     return localStorage.getItem(ONBOARD_KEY) === "1";
   } catch {
@@ -54,22 +59,7 @@ interface Result {
   action?: ExchangeAction;
 }
 
-const CHIPS: QuickChip[] = [
-  {
-    label: "Ramesh ko 140 udhaar",
-    text: "Ramesh Sharma ke khaate mein 140 rupaye doodh aur chini likho",
-  },
-  { label: "Sunita 200 nahi 250", text: "Sunita didi ka 200 nahi 250 rupaye jama kar lo" },
-  { label: "2 peti oil mangwana", text: "Kal ke liye 2 peti Fortune oil mangwana hai" },
-  { label: "Kaun baaki hai?", text: "Aaj kis kis ka udhaar baaki hai" },
-  { label: "Galti — undo", text: "Galti ho gayi, pichla hatao" },
-];
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: "khaata", label: "Khaata" },
-  { id: "restock", label: "Restock" },
-  { id: "entries", label: "Entries" },
-];
+const TABS: Tab[] = ["khaata", "restock", "entries"];
 
 function balanceByLooseName(graph: LedgerGraph, name: string) {
   const target = normalizeName(name);
@@ -86,6 +76,7 @@ function balanceByLooseName(graph: LedgerGraph, name: string) {
 function App() {
   const snapshot = useLedger();
   const graph = snapshot.graph;
+  const { lang } = useLang();
 
   const balances = useMemo(() => customerViews(graph), [graph]);
   const totals = useMemo(() => todayTotals(graph), [graph]);
@@ -98,10 +89,12 @@ function App() {
   const [handsFree, setHandsFree] = useState(false);
   const [onboarded, setOnboarded] = useState(readOnboarded);
   const [legal, setLegal] = useState<LegalTab | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState<PendingIntent | null>(null);
   const [remoteAsr, setRemoteAsr] = useState(false);
   const [, tick] = useState(0);
+  const voiceReplies = useVoiceReplies();
 
   const exchangeId = useRef(0);
   const handsFreeRef = useRef(false);
@@ -109,9 +102,9 @@ function App() {
   const handleRef = useRef<(text: string, source: Source) => void>(() => {});
 
   const dictation = useDictation({
+    lang: speechLang(lang),
     onFinal: (text) => handleRef.current(text, "voice"),
   });
-
 
   // AssemblyAI is only usable if the proxy has a key; the browser recognizer always is.
   useEffect(() => {
@@ -119,6 +112,17 @@ function App() {
   }, []);
 
   const micAvailable = speechSupported() || (remoteAsr && recorderSupported());
+
+  const chips: QuickChip[] = [
+    {
+      label: t("chips.udhaar"),
+      text: "Ramesh Sharma ke khaate mein 140 rupaye doodh aur chini likho",
+    },
+    { label: t("chips.correction"), text: "Sunita didi ka 200 nahi 250 rupaye jama kar lo" },
+    { label: t("chips.restock"), text: "Kal ke liye 2 peti Fortune oil mangwana hai" },
+    { label: t("chips.pending"), text: "Aaj kis kis ka udhaar baaki hai" },
+    { label: t("chips.undo"), text: "Galti ho gayi, pichla hatao" },
+  ];
 
   function updatePending(next: PendingIntent | null) {
     pendingRef.current = next;
@@ -139,6 +143,7 @@ function App() {
 
   function announce(text: string) {
     if (!text) return;
+    if (!voiceReplies) return;
     dictation.pause();
     speak(text, () => {
       if (handsFreeRef.current) dictation.resume();
@@ -151,31 +156,41 @@ function App() {
         const name = cmd.customerName;
         if (!name) {
           return {
-            reply: "Kiska khaata? Naam boliye — jaise “Ramesh Sharma ke khaate mein 140”.",
-            spoken: "Kiska khaata? Naam boliye.",
+            reply: t("reply.needName"),
+            spoken: t("reply.needNameShort"),
             tone: "warn",
           };
         }
-        const correction = cmd.corrected ? "Correction pakdi. " : "";
+        const correction = cmd.corrected ? t("reply.correction") : "";
 
         if (cmd.direction === "udhaar") {
           const result = ledgerStore.addUdhaar(name, cmd.amount, cmd.items);
           const items = cmd.items.length ? ` — ${cmd.items.join(", ")}` : "";
           const advance =
             result.appliedFromAdvance > 0
-              ? ` ${rupees(result.appliedFromAdvance)} pehle ke jama se adjust ho gaya.`
+              ? t("reply.appliedAdvance", { amount: rupees(result.appliedFromAdvance) })
               : "";
-          const reply = `${correction}${name} ke khaate mein ${rupees(cmd.amount)} jud gaya${items}. Ab ${rupees(result.balance)} baaki hai.${advance}`;
+          const reply = `${correction}${t("reply.udhaar", {
+            name,
+            amount: rupees(cmd.amount),
+            items,
+            balance: rupees(result.balance),
+            advance,
+          })}`;
           return { reply, spoken: reply, tone: "ok" };
         }
 
         const jama = ledgerStore.addJama(name, cmd.amount);
-        const cleared = jama.cleared.length
-          ? `${jama.cleared.length} purana bill clear ho gaya. `
-          : "";
+        const cleared = jama.cleared.length ? t("reply.cleared", { n: jama.cleared.length }) : "";
         const advance =
-          jama.leftover > 0 ? `${rupees(jama.leftover)} advance jama hai. ` : "";
-        const reply = `${correction}${name} ke ${rupees(cmd.amount)} jama ho gaye. ${cleared}Ab ${rupees(jama.balance)} baaki hai. ${advance}`
+          jama.leftover > 0 ? t("reply.advanceLeft", { amount: rupees(jama.leftover) }) : "";
+        const reply = `${correction}${t("reply.jama", {
+          name,
+          amount: rupees(cmd.amount),
+          cleared,
+          balance: rupees(jama.balance),
+          advance,
+        })}`
           .replace(/\s+/g, " ")
           .trim();
         return { reply, spoken: reply, tone: "ok" };
@@ -183,12 +198,12 @@ function App() {
 
       case "restock": {
         ledgerStore.addRestock(cmd.name, cmd.qty, cmd.unit);
-        const reply = `${cmd.qty} ${cmd.unit} ${cmd.name} kal ki restock list mein daal diya.`;
+        const reply = t("reply.restock", { qty: cmd.qty, unit: cmd.unit, name: cmd.name });
         return {
           reply,
           spoken: reply,
           tone: "ok",
-          action: { label: "Restock list dekho", onClick: () => setTab("restock") },
+          action: { label: t("reply.restockAction"), onClick: () => setTab("restock") },
         };
       }
 
@@ -198,28 +213,34 @@ function App() {
 
         if (cmd.customerName && !found) {
           return {
-            reply: `“${cmd.customerName}” naam ka koi khaata nahi mila. Naam dobara boliye.`,
-            spoken: `${cmd.customerName} naam ka khaata nahi mila.`,
+            reply: t("reply.noCustomer", { name: cmd.customerName }),
+            spoken: t("reply.noCustomerShort", { name: cmd.customerName }),
             tone: "warn",
           };
         }
 
         if (found) {
           if (found.balance <= 0) {
-            const reply = `${found.customer.name} ka khaata clear hai — kuch baaki nahi.`;
+            const reply = t("reply.clearAccount", { name: found.customer.name });
             return { reply, spoken: reply, tone: "ok" };
           }
           return {
-            reply: `${found.customer.name} ka ${rupees(found.balance)} baaki hai. WhatsApp reminder taiyaar hai.`,
-            spoken: `${found.customer.name} ka ${rupees(found.balance)} baaki hai.`,
+            reply: t("reply.dueAccount", {
+              name: found.customer.name,
+              amount: rupees(found.balance),
+            }),
+            spoken: t("reply.dueAccountShort", {
+              name: found.customer.name,
+              amount: rupees(found.balance),
+            }),
             tone: "ok",
-            action: { label: "WhatsApp reminder bhejo", href: whatsappLink(found) },
+            action: { label: t("reply.whatsappAction"), href: whatsappLink(found) },
           };
         }
 
         const pendingList = customerViews(current).filter((b) => b.balance > 0);
         if (pendingList.length === 0) {
-          const reply = "Sab clear hai — kisi ka udhaar baaki nahi.";
+          const reply = t("reply.nothingPending");
           return { reply, spoken: reply, tone: "ok" };
         }
         const total = pendingList.reduce((sum, b) => sum + b.balance, 0);
@@ -227,22 +248,27 @@ function App() {
           .slice(0, 3)
           .map((b) => `${b.customer.name} ${rupees(b.balance)}`)
           .join(", ");
-        const reply = `${pendingList.length} logon ka udhaar baaki hai, total ${rupees(total)}. ${top}${
-          pendingList.length > 3 ? " aur baaki." : ""
-        }`;
+        const vars = {
+          n: pendingList.length,
+          total: rupees(total),
+          top,
+          more: pendingList.length > 3 ? t("reply.more") : "",
+        };
+        const reply = t("reply.pendingList", vars);
+        const spoken = t("reply.pendingList", { ...vars, top: "", more: "" }).trim();
         return {
           reply,
-          spoken: `${pendingList.length} logon ka udhaar baaki hai, total ${rupees(total)}.`,
+          spoken,
           tone: "ok",
-          action: { label: "Pura khaata kholo", onClick: () => setTab("khaata") },
+          action: { label: t("reply.openLedger"), onClick: () => setTab("khaata") },
         };
       }
 
       case "undo": {
         const undone = ledgerStore.undo();
         const reply = undone
-          ? `Pichli entry hata di gayi — ${undone.label}.`
-          : "Hatane ke liye koi pichli entry nahi hai.";
+          ? t("reply.undone", { label: undone.label })
+          : t("reply.nothingToUndo");
         return { reply, spoken: reply, tone: undone ? "ok" : "warn" };
       }
 
@@ -273,11 +299,12 @@ function App() {
         return;
       }
       if (!hasActionVerb(text)) {
+        const names = joinOr(waiting.candidates.map(String));
         const ask =
           waiting.kind === "customer"
-            ? `${waiting.candidates.join(" ya ")}? Kaun sa?`
-            : `${waiting.candidates.join(" ya ")}? Kaun si rakam?`;
-        const reply = `Samajh nahi aaya. ${ask}`;
+            ? t("reply.whichCustomer", { names })
+            : t("reply.whichAmount", { names });
+        const reply = `${t("reply.notUnderstood")} ${ask}`;
         record(text, { reply, spoken: ask, tone: "ask" });
         announce(ask);
         return;
@@ -345,12 +372,37 @@ function App() {
   }
 
   function startApp() {
+    acceptConsent();
     try {
       localStorage.setItem(ONBOARD_KEY, "1");
     } catch {
       // Private mode: the screen just won't persist across reloads.
     }
     setOnboarded(true);
+  }
+
+  function exportBackup() {
+    const payload = {
+      app: "BoloKhata",
+      version: graph.version,
+      exportedAt: new Date().toISOString(),
+      graph,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `bolokhata-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function clearAll() {
+    if (!window.confirm(t("settings.clearConfirm"))) return;
+    ledgerStore.clearAll();
+    setSettingsOpen(false);
   }
 
   if (!onboarded) {
@@ -376,32 +428,42 @@ function App() {
           </span>
           <span className="brand-text">
             <span className="brand-name">BoloKhata</span>
-            <span className="brand-tag">Bolo, likh do.</span>
+            <span className="brand-tag">{t("brand.tag")}</span>
           </span>
         </div>
-        <span className={`mic-chip ${dictation.listening ? "is-live" : ""}`}>
-          <span className="mic-dot" aria-hidden="true" />
-          {!micAvailable
-            ? "Type mode"
-            : dictation.listening
-              ? handsFree
-                ? "Hands-free sun raha"
-                : "Sun raha hoon"
-              : "Mic taiyaar"}
-        </span>
+        <div className="topbar-actions">
+          <span className={`mic-chip ${dictation.listening ? "is-live" : ""}`}>
+            <span className="mic-dot" aria-hidden="true" />
+            {!micAvailable
+              ? t("mic.type")
+              : dictation.listening
+                ? handsFree
+                  ? t("mic.handsFree")
+                  : t("mic.live")
+                : t("mic.ready")}
+          </span>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setSettingsOpen(true)}
+            aria-label={t("settings.open")}
+          >
+            <GearIcon />
+          </button>
+        </div>
       </header>
 
       <main className="app-main">
-        <section className="stats" aria-label="Aaj ka hisaab">
+        <section className="stats" aria-label={t("app.statsAria")}>
           <div className="stat stat--due">
-            <span className="stat-label">Udhaar baaki</span>
+            <span className="stat-label">{t("stat.due")}</span>
             <strong className="stat-value">{rupees(due)}</strong>
-            <span className="stat-note">{dueCount} customer</span>
+            <span className="stat-note">{t("stat.customers", { n: dueCount })}</span>
           </div>
-          <div className="stat">
-            <span className="stat-label">Aaj jama</span>
+          <div className="stat stat--jama">
+            <span className="stat-label">{t("stat.jama")}</span>
             <strong className="stat-value">{rupees(totals.jama)}</strong>
-            <span className="stat-note">{totals.count} entry aaj</span>
+            <span className="stat-note">{t("stat.entries", { n: totals.count })}</span>
             <span className="stat-meter" aria-hidden="true">
               <i style={{ width: `${jamaShare}%` }} />
             </span>
@@ -410,19 +472,19 @@ function App() {
 
         <ExchangeLog items={exchanges} />
 
-        <nav className="tabs" role="tablist" aria-label="BoloKhata sections">
-          {TABS.map((item) => (
+        <nav className="tabs" role="tablist" aria-label={t("app.sectionsAria")}>
+          {TABS.map((id) => (
             <button
-              key={item.id}
+              key={id}
               type="button"
               role="tab"
-              aria-selected={tab === item.id}
-              className={`tab ${tab === item.id ? "is-active" : ""}`}
-              onClick={() => setTab(item.id)}
+              aria-selected={tab === id}
+              className={`tab ${tab === id ? "is-active" : ""}`}
+              onClick={() => setTab(id)}
             >
-              <TabIcon name={item.id} />
-              {item.label}
-              {item.id === "restock" && graph.restock.some((r) => !r.done) ? (
+              <TabIcon name={id} />
+              {t(`tab.${id}`)}
+              {id === "restock" && graph.restock.some((r) => !r.done) ? (
                 <span className="tab-badge">{graph.restock.filter((r) => !r.done).length}</span>
               ) : null}
             </button>
@@ -435,12 +497,10 @@ function App() {
         ) : null}
         {tab === "entries" ? <Entries graph={graph} /> : null}
 
-        <p className="offline-note">
-          Sab kuch isi phone mein save hota hai — market mein net ho ya na ho, khaata chalta rahega.
-        </p>
+        <p className="offline-note">{t("app.offline")}</p>
 
         <footer className="app-foot">
-          <nav aria-label="Legal">
+          <nav aria-label={t("welcome.legalAria")}>
             <button type="button" onClick={() => setLegal("privacy")}>
               Privacy
             </button>
@@ -451,7 +511,7 @@ function App() {
               Data safety
             </button>
           </nav>
-          <p>Hisaab likhne ka tool — financial yaa legal advice nahi.</p>
+          <p>{t("app.disclaimer")}</p>
         </footer>
       </main>
 
@@ -463,15 +523,15 @@ function App() {
         handsFreeSupported={speechSupported()}
         busy={dictation.busy}
         error={dictation.error}
-        pendingQuestion={pending ? `${pending.candidates.join(" ya ")}?` : null}
-        chips={CHIPS}
+        pendingQuestion={pending ? `${joinOr(pending.candidates.map(String))}?` : null}
+        chips={chips}
         undo={
           undoLeft > 0
             ? {
                 seconds: undoLeft,
                 onUndo: () => {
                   const undone = ledgerStore.undo();
-                  if (undone) announce("Pichli entry hata di gayi.");
+                  if (undone) announce(t("reply.undoneShort"));
                 },
               }
             : null
@@ -482,8 +542,39 @@ function App() {
         onCancelPending={() => updatePending(null)}
       />
 
+      <Settings
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onLegal={(next) => {
+          setSettingsOpen(false);
+          setLegal(next);
+        }}
+        onExport={exportBackup}
+        onClear={clearAll}
+      />
+
       <Legal tab={legal} onChange={setLegal} />
     </div>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false">
+      <path
+        d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M19.4 13.2a7.8 7.8 0 0 0 0-2.4l2-1.5-2-3.4-2.3 1a7.7 7.7 0 0 0-2-1.2L14.8 3H9.2l-.3 2.7a7.7 7.7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.8 7.8 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1c.6.5 1.3.9 2 1.2l.3 2.7h5.6l.3-2.7c.7-.3 1.4-.7 2-1.2l2.3 1 2-3.4-2-1.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

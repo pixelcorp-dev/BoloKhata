@@ -1,3 +1,6 @@
+import { t } from "../lib/i18n";
+import { Illustration } from "./Illustration";
+
 export type Tone = "ok" | "ask" | "warn";
 
 export interface ExchangeAction {
@@ -18,14 +21,12 @@ export function ExchangeLog({ items }: { items: Exchange[] }) {
   if (items.length === 0) {
     return (
       <section className="exchange exchange--empty">
-        <span className="exchange-eyebrow">Sunne ke liye taiyaar</span>
+        <span className="exchange-eyebrow">{t("exchange.ready")}</span>
         <p className="exchange-prompt">
-          Mic dabaiye aur boliye — jaise{" "}
-          <strong>“Ramesh Sharma ke khaate mein 140 rupaye doodh aur chini likho”</strong>.
+          {t("exchange.prompt")} <strong>{t("exchange.example")}</strong>.
         </p>
-        <p className="exchange-hint">
-          3 second mein jawab, screen par bada khaata. Typing ki zaroorat nahi.
-        </p>
+        <p className="exchange-hint">{t("exchange.hint")}</p>
+        <Illustration kind="voice" />
       </section>
     );
   }
@@ -35,7 +36,7 @@ export function ExchangeLog({ items }: { items: Exchange[] }) {
       {items.map((item) => (
         <article key={item.id} className={`exchange-card tone-${item.tone}`}>
           <p className="said">
-            <span className="said-label">Aapne bola</span>
+            <span className="said-label">{t("exchange.said")}</span>
             “{item.you}”
           </p>
           <p className="answer">

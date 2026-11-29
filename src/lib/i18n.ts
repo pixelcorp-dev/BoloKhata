@@ -20,6 +20,8 @@ const hinglish = {
   "app.offline":
     "Sab kuch isi phone mein save hota hai — market mein net ho ya na ho, khaata chalta rahega.",
   "app.disclaimer": "Hisaab likhne ka tool — financial yaa legal advice nahi.",
+  "app.statsAria": "Aaj ka hisaab",
+  "app.sectionsAria": "BoloKhata sections",
   "lang.choose": "Bhasha chuniye",
 
   "welcome.eyebrow": "Kirana ka voice khaata",
@@ -38,6 +40,41 @@ const hinglish = {
   "welcome.cta": "Shuru kijiye",
   "welcome.note": "Mic ki permission agle step par maangi jayegi. Aap kabhi bhi band kar sakte hain.",
   "welcome.artAria": "Dukaan counter, mic bubble aur paise ka hisaab",
+  "welcome.legalAria": "Legal",
+  "welcome.theme": "Roop",
+  "welcome.consent": "Maine Privacy Policy padh liya aur Terms se sehmat hoon.",
+  "welcome.consentHint": "Shuru karne se pehle Privacy Policy accept kijiye.",
+
+  "settings.title": "Settings",
+  "settings.lede": "App ko apne hisaab se set kijiye.",
+  "settings.appearance": "Roop",
+  "settings.theme": "Theme",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "theme.choose": "Theme chuniye",
+  "settings.language": "Bhasha",
+  "settings.voice": "Awaaz",
+  "settings.voiceOn": "Jawab bol kar sunao",
+  "settings.voiceNote": "Band karo to jawab sirf screen par dikhega.",
+  "settings.data": "Data",
+  "settings.export": "Backup download karo",
+  "settings.exportNote": "Poora khaata ek JSON file mein.",
+  "settings.clear": "Sab data mitao",
+  "settings.clearNote": "Khaata, restock aur customers hamesha ke liye chale jayenge.",
+  "settings.clearConfirm": "Pakka? Saara khaata mit jayega. Pehle backup le lijiye.",
+  "settings.legal": "Legal",
+  "settings.consent": "Consent",
+  "settings.consentAt": "Privacy Policy {date} ko accept kiya.",
+  "settings.consentNone": "Privacy Policy abhi accept nahi hui.",
+  "settings.about": "BoloKhata v0.1.0 · offline-first · data aapke phone mein",
+  "settings.open": "Settings kholo",
+  "settings.close": "Settings band karo",
+
+  "chips.udhaar": "Ramesh ko 140 udhaar",
+  "chips.correction": "Sunita 200 nahi 250",
+  "chips.restock": "2 peti oil mangwana",
+  "chips.pending": "Kaun baaki hai?",
+  "chips.undo": "Galti — undo",
 
   "exchange.ready": "Sunne ke liye taiyaar",
   "exchange.prompt": "Mic dabaiye aur boliye — jaise",
@@ -68,6 +105,10 @@ const hinglish = {
   "khaata.new": "Naya khaata",
   "khaata.clear": "Clear",
   "khaata.advance": "Advance",
+  "khaata.udhaar": "Udhaar",
+  "khaata.jama": "Jama",
+  "khaata.newAccount": "Naya khaata",
+  "khaata.clearBadge": "Clear",
   "khaata.bills": "Udhaar bills · {n}",
   "khaata.payments": "Jama · {n}",
   "khaata.phone": "WhatsApp number (optional)",
@@ -86,6 +127,7 @@ const hinglish = {
   "entries.note": "{n} events",
   "entries.empty": "Abhi koi entry nahi. Pehli entry bol kar likhiye.",
   "entries.balance": "baaki {amount}",
+  "entries.customer": "Customer",
 
   "restock.title": "Kal ki restock list",
   "restock.note": "{n} baaki",
@@ -167,6 +209,8 @@ const english: Record<Key, string> = {
   "app.offline":
     "Everything is saved on this phone — the ledger keeps working with or without internet.",
   "app.disclaimer": "A record-keeping tool — not financial or legal advice.",
+  "app.statsAria": "Today's totals",
+  "app.sectionsAria": "BoloKhata sections",
   "lang.choose": "Choose your language",
 
   "welcome.eyebrow": "The kirana voice ledger",
@@ -185,6 +229,41 @@ const english: Record<Key, string> = {
   "welcome.cta": "Get started",
   "welcome.note": "Mic permission is asked later, when you first speak. You can stop any time.",
   "welcome.artAria": "Shop counter, mic bubble and money ledger",
+  "welcome.legalAria": "Legal",
+  "welcome.theme": "Theme",
+  "welcome.consent": "I have read the Privacy Policy and agree to the Terms.",
+  "welcome.consentHint": "Accept the Privacy Policy before starting.",
+
+  "settings.title": "Settings",
+  "settings.lede": "Make BoloKhata yours.",
+  "settings.appearance": "Appearance",
+  "settings.theme": "Theme",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "theme.choose": "Choose a theme",
+  "settings.language": "Language",
+  "settings.voice": "Voice",
+  "settings.voiceOn": "Speak replies aloud",
+  "settings.voiceNote": "Turn off and replies stay on screen only.",
+  "settings.data": "Data",
+  "settings.export": "Download backup",
+  "settings.exportNote": "Your whole ledger as one JSON file.",
+  "settings.clear": "Clear all data",
+  "settings.clearNote": "Ledger, restock and customers are deleted for good.",
+  "settings.clearConfirm": "Are you sure? The whole ledger will be deleted. Take a backup first.",
+  "settings.legal": "Legal",
+  "settings.consent": "Consent",
+  "settings.consentAt": "Privacy Policy accepted on {date}.",
+  "settings.consentNone": "Privacy Policy not accepted yet.",
+  "settings.about": "BoloKhata v0.1.0 · offline-first · data stays on your phone",
+  "settings.open": "Open settings",
+  "settings.close": "Close settings",
+
+  "chips.udhaar": "Ramesh owes ₹140",
+  "chips.correction": "Sunita: 200 → 250",
+  "chips.restock": "Order 2 boxes of oil",
+  "chips.pending": "Who owes money?",
+  "chips.undo": "Mistake — undo",
 
   "exchange.ready": "Ready to listen",
   "exchange.prompt": "Tap the mic and speak — for example",
@@ -215,6 +294,10 @@ const english: Record<Key, string> = {
   "khaata.new": "New customer",
   "khaata.clear": "Settled",
   "khaata.advance": "Advance",
+  "khaata.udhaar": "Credit",
+  "khaata.jama": "Payment",
+  "khaata.newAccount": "New ledger",
+  "khaata.clearBadge": "Clear",
   "khaata.bills": "Credit bills · {n}",
   "khaata.payments": "Payments · {n}",
   "khaata.phone": "WhatsApp number (optional)",
@@ -233,6 +316,7 @@ const english: Record<Key, string> = {
   "entries.note": "{n} events",
   "entries.empty": "No entries yet. Add the first one by speaking.",
   "entries.balance": "due {amount}",
+  "entries.customer": "Customer",
 
   "restock.title": "Restock list",
   "restock.note": "{n} pending",
@@ -308,6 +392,14 @@ function read(): Lang {
 let current: Lang = read();
 const listeners = new Set<() => void>();
 
+/** Keeps the document language (screens readers, <html lang>) in sync with the choice. */
+function applyDocumentLang(lang: Lang): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = lang === "en" ? "en" : "hi";
+}
+
+applyDocumentLang(current);
+
 export function getLang(): Lang {
   return current;
 }
@@ -315,6 +407,7 @@ export function getLang(): Lang {
 export function setLang(next: Lang): void {
   if (next === current) return;
   current = next;
+  applyDocumentLang(next);
   try {
     localStorage.setItem(LANG_KEY, next);
   } catch {
@@ -359,7 +452,7 @@ export function joinOr(values: string[]): string {
 
 export const LANGUAGE_NAMES: Record<Lang, string> = {
   hinglish: "Hinglish",
-  en: "English",
+  en: "Pure English",
 };
 
 export const LANGUAGES: Lang[] = ["hinglish", "en"];

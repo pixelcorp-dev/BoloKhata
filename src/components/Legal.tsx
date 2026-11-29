@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { LEGAL, type LegalTab } from "../lib/legal";
+import { legalDocs, type LegalTab } from "../lib/legal";
+import { t, useLang } from "../lib/i18n";
 
 interface Props {
   tab: LegalTab | null;
@@ -7,6 +8,9 @@ interface Props {
 }
 
 export function Legal({ tab, onChange }: Props) {
+  const { lang } = useLang();
+  const docs = legalDocs(lang);
+
   useEffect(() => {
     if (!tab) return;
     const onKey = (event: KeyboardEvent) => {
@@ -17,8 +21,8 @@ export function Legal({ tab, onChange }: Props) {
   }, [tab, onChange]);
 
   if (!tab) return null;
-  const doc = LEGAL[tab];
-  const tabs = Object.keys(LEGAL) as LegalTab[];
+  const doc = docs[tab];
+  const tabs = Object.keys(docs) as LegalTab[];
 
   return (
     <div className="legal-backdrop" role="presentation" onClick={() => onChange(null)}>
@@ -38,13 +42,13 @@ export function Legal({ tab, onChange }: Props) {
             type="button"
             className="legal-close"
             onClick={() => onChange(null)}
-            aria-label="Band karo"
+            aria-label={t("composer.close")}
           >
             ✕
           </button>
         </header>
 
-        <nav className="legal-tabs" aria-label="Legal sections">
+        <nav className="legal-tabs" aria-label={t("welcome.legalAria")}>
           {tabs.map((key) => (
             <button
               key={key}
@@ -53,7 +57,7 @@ export function Legal({ tab, onChange }: Props) {
               aria-selected={key === tab}
               onClick={() => onChange(key)}
             >
-              {LEGAL[key].short}
+              {docs[key].short}
             </button>
           ))}
         </nav>
