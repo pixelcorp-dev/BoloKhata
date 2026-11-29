@@ -195,7 +195,7 @@ function directionOf(padded: string): Direction {
 }
 
 function parseLedger(text: string, customers: Customer[]): Command {
-  const tokens = tokenize(text);
+  const tokens = dropFillerParticles(tokenize(text));
   const padded = ` ${tokens.join(" ")} `;
   const direction = directionOf(padded);
 
@@ -233,13 +233,14 @@ function parseLedger(text: string, customers: Customer[]): Command {
         reason: 'Pehle naam boliye, phir rakam — "Ramesh ke khaate mein 140 likho".',
       };
     }
+    const canonical = matchCustomers(name, customers)[0]?.name ?? titleCase(name);
     return {
       type: "clarify",
       question: `${uniqueValues.join(" ya ")}? Kaun si rakam likhu?`,
       pending: {
         kind: "amount",
         direction,
-        customerName: name,
+        customerName: canonical,
         items: extractItems(amountTokens.slice(pool[0].end)),
         candidates: uniqueValues.slice(0, 4),
       },
@@ -283,7 +284,7 @@ function parseLedger(text: string, customers: Customer[]): Command {
 }
 
 function parseRestock(text: string): Command {
-  const tokens = tokenize(text);
+  const tokens = dropFillerParticles(tokenize(text));
   const numbers = findNumbers(tokens);
   const withUnit = numbers.find((n) => n.unit);
   const chosen = withUnit ?? numbers[0];
@@ -406,12 +407,13 @@ export function resolvePending(
 
   const numbers = findNumbers(tokens).map((n) => n.value);
   const picked = numbers.find((v) => pending.candidates.includes(v));
+  const canonical = matchCustomers(pending.customerName, customers)[0]?.name ?? pending.customerName;
   if (picked === undefined) {
     if (pending.candidates.length === 1) {
       return {
         type: "log",
         direction: pending.direction,
-        customerName: pending.customerName,
+        customerName: canonical,
         amount: pending.candidates[0],
         items: pending.items,
         corrected: false,
@@ -422,7 +424,7 @@ export function resolvePending(
   return {
     type: "log",
     direction: pending.direction,
-    customerName: pending.customerName,
+    customerName: canonical,
     amount: picked,
     items: pending.items,
     corrected: false,
