@@ -79,8 +79,24 @@ const ITEM_FILLERS = new Set([
   "to", "bahut", "sirf", "jaldi", "wapas", "wala", "wali", "rupaye", "rupaya",
   "rupee", "rupees", "rupya", "rupay", "paisa", "paise", "rs", "mangwana",
   "mangwani", "mangao", "mangwao", "order", "karna", "karni", "chahiye", "liye",
-  "ke", "stock", "restock",
+  "ke", "stock", "restock", "lo", "le", "dena", "dijiye", "kijiye", "raha", "rahi",
+  "rahe", "batao", "bata", "bhej", "bhejo",
 ]);
+
+/** Verbs that make a following "do"/"de" grammatical rather than a number. */
+const VERBS_BEFORE_PARTICLE = new Set([
+  "kar", "karo", "kijiye", "likh", "likho", "jama", "jamaa", "bhej", "bhejo",
+  "hata", "hatao", "mangwa", "mangwao", "mangao", "mangwana", "la", "le", "daal",
+  "dal", "chadha", "chadhao", "de", "dijiye", "bata", "batao", "jod", "jodo",
+  "kato", "kaato", "order", "pucho", "lagao",
+]);
+
+function dropFillerParticles(tokens: string[]): string[] {
+  return tokens.filter((token, i) => {
+    if (token !== "do" && token !== "de") return true;
+    return !(i > 0 && VERBS_BEFORE_PARTICLE.has(tokens[i - 1]));
+  });
+}
 
 function has(padded: string, phrases: string[]): boolean {
   return phrases.some((p) => padded.includes(` ${p} `));
@@ -211,14 +227,20 @@ function parseLedger(text: string, customers: Customer[]): Command {
   const uniqueValues = Array.from(new Set(pool.map((n) => n.value)));
   if (uniqueValues.length > 1) {
     const name = guessNameFromText(text);
+    if (!name) {
+      return {
+        type: "ignored",
+        reason: 'Pehle naam boliye, phir rakam — "Ramesh ke khaate mein 140 likho".',
+      };
+    }
     return {
       type: "clarify",
       question: `${uniqueValues.join(" ya ")}? Kaun si rakam likhu?`,
       pending: {
         kind: "amount",
         direction,
-        customerName: name ?? "",
-        items: [],
+        customerName: name,
+        items: extractItems(amountTokens.slice(pool[0].end)),
         candidates: uniqueValues.slice(0, 4),
       },
     };

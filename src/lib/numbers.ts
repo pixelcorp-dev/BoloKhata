@@ -12,7 +12,7 @@ const DIGITS: Record<string, string> = {
 
 /** Words that spell a bare number. */
 const NUMBER_WORDS: Record<string, number> = {
-  ek: 1, eak: 1, ik: 1, do: 2, doo: 2, teen: 3, tin: 3, char: 4, chaar: 4, chaar: 4,
+  ek: 1, eak: 1, ik: 1, do: 2, doo: 2, teen: 3, tin: 3, char: 4, chaar: 4,
   panch: 5, paanch: 5, panchh: 5, chhe: 6, chhah: 6, cheh: 6, chah: 6,
   saat: 7, sat: 7, aath: 8, ath: 8, nau: 9, no: 9, das: 10, dus: 10, dash: 10,
   gyarah: 11, gyarha: 11, barah: 12, barha: 12, terah: 13, tera: 13,
@@ -72,7 +72,7 @@ export function normalizeText(raw: string): string {
 export function tokenize(raw: string): string[] {
   return normalizeText(raw)
     .split(/[\s,]+/)
-    .map((t) => t.replace(/^\?+|\?+$/g, ""))
+    .map((t) => t.replace(/^[.,?!]+|[.,?!]+$/g, ""))
     .filter(Boolean);
 }
 
