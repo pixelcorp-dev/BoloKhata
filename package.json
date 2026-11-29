@@ -2,7 +2,13 @@
   "name": "bolokhata",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
+  "contributors": [
+    { "name": "priy7nshu", "url": "https://github.com/priy7nshu" },
+    { "name": "audejanal-cyber", "url": "https://github.com/audejanal-cyber" },
+    { "name": "Arna07Nandi", "url": "https://github.com/Arna07Nandi" }
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -14,6 +20,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",

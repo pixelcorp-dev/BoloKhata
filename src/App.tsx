@@ -21,7 +21,14 @@ import {
   type PendingIntent,
 } from "./lib/parser";
 import { rupees } from "./lib/numbers";
-import { speak, stopSpeaking, speechSupported, useDictation } from "./lib/speech";
+import {
+  recorderSupported,
+  speak,
+  stopSpeaking,
+  speechSupported,
+  useDictation,
+} from "./lib/speech";
+import { voiceConfig } from "./lib/voice";
 import type { LedgerState } from "./types";
 
 type Tab = "khaata" | "restock" | "entries";
@@ -76,6 +83,7 @@ function App() {
   const [handsFree, setHandsFree] = useState(false);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState<PendingIntent | null>(null);
+  const [remoteAsr, setRemoteAsr] = useState(false);
   const [, tick] = useState(0);
 
   const exchangeId = useRef(0);
@@ -86,6 +94,13 @@ function App() {
   const dictation = useDictation({
     onFinal: (text) => handleRef.current(text, "voice"),
   });
+
+  // AssemblyAI is only usable if the proxy has a key; the browser recognizer always is.
+  useEffect(() => {
+    void voiceConfig().then((config) => setRemoteAsr(Boolean(config.asr)));
+  }, []);
+
+  const micAvailable = speechSupported() || (remoteAsr && recorderSupported());
 
   function updatePending(next: PendingIntent | null) {
     pendingRef.current = next;
@@ -318,7 +333,7 @@ function App() {
         </div>
         <span className={`mic-chip ${dictation.listening ? "is-live" : ""}`}>
           <span className="mic-dot" aria-hidden="true" />
-          {!speechSupported()
+          {!micAvailable
             ? "Type mode"
             : dictation.listening
               ? handsFree
@@ -394,7 +409,9 @@ function App() {
         listening={dictation.listening}
         interim={dictation.interim}
         handsFree={handsFree}
-        supported={speechSupported()}
+        supported={micAvailable}
+        handsFreeSupported={speechSupported()}
+        busy={dictation.busy}
         error={dictation.error}
         pendingQuestion={pending ? pending.candidates.length ? `${pending.candidates.join(" ya ")}?` : null : null}
         chips={CHIPS}

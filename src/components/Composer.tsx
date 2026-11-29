@@ -10,6 +10,8 @@ interface Props {
   interim: string;
   handsFree: boolean;
   supported: boolean;
+  handsFreeSupported: boolean;
+  busy: boolean;
   error: string | null;
   pendingQuestion: string | null;
   chips: QuickChip[];
@@ -24,6 +26,8 @@ export function Composer({
   interim,
   handsFree,
   supported,
+  handsFreeSupported,
+  busy,
   error,
   pendingQuestion,
   chips,
@@ -53,11 +57,15 @@ export function Composer({
           type="button"
           className={`talk ${listening ? "is-live" : ""}`}
           onClick={onTalk}
+          disabled={busy}
+          aria-busy={busy}
           aria-label={listening ? "Sunna band karo" : "Bolna shuru karo"}
         >
           <span className="talk-ring" aria-hidden="true" />
           <MicIcon />
-          <span className="talk-label">{listening ? "Sun raha hoon…" : "Bol"}</span>
+          <span className="talk-label">
+            {listening ? "Sun raha hoon…" : busy ? "Likh raha hoon…" : "Bol"}
+          </span>
         </button>
 
         <div className="composer-side">
@@ -65,7 +73,7 @@ export function Composer({
             <input
               type="checkbox"
               checked={handsFree}
-              disabled={!supported}
+              disabled={!handsFreeSupported}
               onChange={(event) => onHandsFree(event.target.checked)}
             />
             <span className="switch-track" aria-hidden="true">

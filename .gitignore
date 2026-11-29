@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# build output
+dist/
+dist-ssr/
+*.local
+
+# env & secrets — never commit keys, the proxy reads them at runtime
+.env
+.env.*
+!.env.example
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# logs & caches
+*.log
+npm-debug.log*
+yarn-error.log*
+.vite/
+coverage/
+
+# agent scratch space
+.cloud-attachments/
+.freebuff/

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { asrPreference, synthesizeSpeech, transcribeAudio, voiceConfig } from "./voice";
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -31,6 +32,16 @@ export function speechSupported(): boolean {
   return getRecognizer() !== null;
 }
 
+/** MediaRecorder path — needed for the AssemblyAI fallback (and on browsers without Web Speech). */
+export function recorderSupported(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.MediaRecorder !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.mediaDevices?.getUserMedia === "function"
+  );
+}
+
 export function ttsSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
@@ -38,30 +49,41 @@ export function ttsSupported(): boolean {
 interface DictationOptions {
   lang?: string;
   onFinal: (text: string) => void;
-  onError?: (message: string) => void;
 }
 
 /**
- * Push-to-talk + continuous hands-free dictation on top of the browser's
- * Web Speech API (hi-IN). No API key, no network service of our own.
+ * Push-to-talk + continuous hands-free dictation.
+ * Browser Web Speech API is the default; AssemblyAI (through the proxy) is used
+ * when `VITE_ASR_PROVIDER=assemblyai`, or in `auto` mode when the browser has no
+ * recognizer. Hands-free streaming stays on Web Speech.
  */
-export function useDictation({ lang = "hi-IN", onFinal, onError }: DictationOptions) {
+export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const keepAlive = useRef(false);
   const restartTimer = useRef<number | null>(null);
   const finalRef = useRef(onFinal);
-  const errorRef = useRef(onError);
   finalRef.current = onFinal;
-  errorRef.current = onError;
+
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const sessionRef = useRef(0);
 
   const clearTimer = () => {
     if (restartTimer.current !== null) {
       window.clearTimeout(restartTimer.current);
       restartTimer.current = null;
     }
+  };
+
+  const releaseStream = () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
   };
 
   const begin = useCallback(() => {
@@ -128,11 +150,100 @@ export function useDictation({ lang = "hi-IN", onFinal, onError }: DictationOpti
     }
   }, [lang]);
 
+  async function finishRecording(): Promise<void> {
+    releaseStream();
+    const mime = recorderRef.current?.mimeType || "audio/webm";
+    const blob = new Blob(chunksRef.current, { type: mime });
+    chunksRef.current = [];
+    recorderRef.current = null;
+    setListening(false);
+    if (blob.size === 0) {
+      setError("Kuch record nahi hua. Dobara boliye.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const text = await transcribeAudio(blob);
+      if (text) finalRef.current(text);
+      else setError("Awaz samajh nahi aayi. Dobara boliye.");
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? `AssemblyAI: ${caught.message}`
+          : "AssemblyAI se jawab nahi aaya. Type karke likh sakte hain.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startRecording(session: number): Promise<void> {
+    if (!recorderSupported()) {
+      setError("Is browser mein recording support nahi hai. Type karke likh sakte hain.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (session !== sessionRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      const preferred = "audio/webm;codecs=opus";
+      const options =
+        typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(preferred)
+          ? { mimeType: preferred }
+          : undefined;
+      const recorder = new MediaRecorder(stream, options);
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        void finishRecording();
+      };
+      recorder.start();
+      recorderRef.current = recorder;
+      setListening(true);
+      setError(null);
+    } catch {
+      setError("Mic permission band hai. Browser settings mein allow kijiye.");
+    }
+  }
+
   const start = useCallback(
     (handsFree = false) => {
       clearTimer();
+      sessionRef.current += 1;
+      const session = sessionRef.current;
       keepAlive.current = handsFree;
-      begin();
+
+      // Hands-free needs an always-on streaming recognizer; the batch provider can't do that.
+      if (handsFree) {
+        begin();
+        return;
+      }
+
+      void (async () => {
+        const preference = asrPreference();
+        if (preference === "browser") {
+          begin();
+          return;
+        }
+        if (preference === "assemblyai") {
+          await startRecording(session);
+          return;
+        }
+        if (speechSupported()) {
+          begin();
+          return;
+        }
+        const config = await voiceConfig();
+        if (session !== sessionRef.current) return;
+        if (config.asr) await startRecording(session);
+        else begin();
+      })();
     },
     [begin],
   );
@@ -140,6 +251,12 @@ export function useDictation({ lang = "hi-IN", onFinal, onError }: DictationOpti
   const stop = useCallback(() => {
     keepAlive.current = false;
     clearTimer();
+    sessionRef.current += 1;
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+      return;
+    }
     try {
       recRef.current?.stop();
     } catch {
@@ -172,10 +289,11 @@ export function useDictation({ lang = "hi-IN", onFinal, onError }: DictationOpti
       } catch {
         // ignore
       }
+      releaseStream();
     };
   }, []);
 
-  return { listening, interim, error, start, stop, pause, resume, setError };
+  return { listening, interim, error, busy, start, stop, pause, resume, setError };
 }
 
 const HINDI_VOICE_HINTS = ["hi-in", "hi_in", "hindi", "hi"];
@@ -191,16 +309,33 @@ function pickVoice(): SpeechSynthesisVoice | null {
 }
 
 let spokenToken = 0;
+let currentAudio: HTMLAudioElement | null = null;
+let currentUrl: string | null = null;
 
-/** Speaks a short Hinglish confirmation aloud. */
-export function speak(text: string, onEnd?: () => void): void {
+function releaseAudio(): void {
+  if (currentAudio) {
+    currentAudio.onended = null;
+    currentAudio.onerror = null;
+    try {
+      currentAudio.pause();
+    } catch {
+      // ignore
+    }
+    currentAudio = null;
+  }
+  if (currentUrl) {
+    URL.revokeObjectURL(currentUrl);
+    currentUrl = null;
+  }
+}
+
+/** Offline fallback: the browser's own Hindi voice. */
+function browserSpeak(text: string, onEnd: () => void): void {
   if (!ttsSupported()) {
-    onEnd?.();
+    onEnd();
     return;
   }
   const synth = window.speechSynthesis;
-  spokenToken += 1;
-  const token = spokenToken;
   synth.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
@@ -214,14 +349,66 @@ export function speak(text: string, onEnd?: () => void): void {
   const finish = () => {
     if (done) return;
     done = true;
-    if (token === spokenToken) onEnd?.();
+    onEnd();
   };
   utterance.onend = finish;
   utterance.onerror = finish;
   synth.speak(utterance);
 }
 
+/**
+ * Speaks a short Hinglish confirmation: Fish Audio through the proxy when a key
+ * is configured, browser speechSynthesis otherwise (or if the request fails).
+ */
+export function speak(text: string, onEnd?: () => void): void {
+  if (!text) {
+    onEnd?.();
+    return;
+  }
+  spokenToken += 1;
+  const token = spokenToken;
+  if (ttsSupported()) window.speechSynthesis.cancel();
+  releaseAudio();
+
+  const finish = () => {
+    if (token === spokenToken) onEnd?.();
+  };
+
+  void (async () => {
+    const config = await voiceConfig();
+    if (token !== spokenToken) return;
+
+    if (config.tts) {
+      const blob = await synthesizeSpeech(text).catch(() => null);
+      if (token !== spokenToken) return;
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        currentUrl = url;
+        const audio = new Audio(url);
+        currentAudio = audio;
+        audio.onended = () => {
+          releaseAudio();
+          finish();
+        };
+        audio.onerror = () => {
+          releaseAudio();
+          if (token === spokenToken) browserSpeak(text, finish);
+        };
+        try {
+          await audio.play();
+          return;
+        } catch {
+          releaseAudio();
+        }
+      }
+    }
+
+    if (token === spokenToken) browserSpeak(text, finish);
+  })();
+}
+
 export function stopSpeaking(): void {
   spokenToken += 1;
+  releaseAudio();
   if (ttsSupported()) window.speechSynthesis.cancel();
 }
