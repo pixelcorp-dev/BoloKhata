@@ -150,7 +150,7 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
     }
   }, [lang]);
 
-  async function finishRecording(): Promise<void> {
+  async function finishRecording(session: number): Promise<void> {
     releaseStream();
     const mime = recorderRef.current?.mimeType || "audio/webm";
     const blob = new Blob(chunksRef.current, { type: mime });
@@ -165,16 +165,19 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
     setBusy(true);
     try {
       const text = await transcribeAudio(blob);
+      // A newer recording (or a reset) started while we were waiting: drop this result.
+      if (session !== sessionRef.current) return;
       if (text) finalRef.current(text);
       else setError("Awaz samajh nahi aayi. Dobara boliye.");
     } catch (caught) {
+      if (session !== sessionRef.current) return;
       setError(
         caught instanceof Error
           ? `AssemblyAI: ${caught.message}`
           : "AssemblyAI se jawab nahi aaya. Type karke likh sakte hain.",
       );
     } finally {
-      setBusy(false);
+      if (session === sessionRef.current) setBusy(false);
     }
   }
 
@@ -201,7 +204,7 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
         if (event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onstop = () => {
-        void finishRecording();
+        void finishRecording(session);
       };
       recorder.start();
       recorderRef.current = recorder;
@@ -251,12 +254,13 @@ export function useDictation({ lang = "hi-IN", onFinal }: DictationOptions) {
   const stop = useCallback(() => {
     keepAlive.current = false;
     clearTimer();
-    sessionRef.current += 1;
     const recorder = recorderRef.current;
     if (recorder && recorder.state !== "inactive") {
+      // Finishing the capture keeps its session so the transcript is delivered.
       recorder.stop();
       return;
     }
+    sessionRef.current += 1;
     try {
       recRef.current?.stop();
     } catch {

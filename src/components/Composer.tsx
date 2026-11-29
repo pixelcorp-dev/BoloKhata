@@ -14,6 +14,7 @@ interface Props {
   busy: boolean;
   error: string | null;
   pendingQuestion: string | null;
+  undo: { seconds: number; onUndo: () => void } | null;
   chips: QuickChip[];
   onTalk: () => void;
   onHandsFree: (value: boolean) => void;
@@ -30,6 +31,7 @@ export function Composer({
   busy,
   error,
   pendingQuestion,
+  undo,
   chips,
   onTalk,
   onHandsFree,
@@ -41,6 +43,18 @@ export function Composer({
 
   return (
     <div className="composer">
+      {undo ? (
+        <div className="undo-wrap">
+          <button type="button" className="undo-pill" onClick={undo.onUndo}>
+            <span className="undo-icon" aria-hidden="true">
+              ↺
+            </span>
+            Pichli entry hatao
+            <span className="undo-count">{undo.seconds}s</span>
+          </button>
+        </div>
+      ) : null}
+
       {pendingQuestion ? (
         <div className="pending-bar">
           <span>{pendingQuestion}</span>

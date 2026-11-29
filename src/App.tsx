@@ -3,9 +3,12 @@ import { Composer, type QuickChip } from "./components/Composer";
 import { ExchangeLog, type Exchange, type ExchangeAction, type Tone } from "./components/Exchange";
 import { Entries } from "./components/Entries";
 import { Khaata } from "./components/Khaata";
+import { Legal } from "./components/Legal";
 import { Restock } from "./components/Restock";
+import { Welcome } from "./components/Welcome";
+import type { LegalTab } from "./lib/legal";
 import {
-  customerBalances,
+  customerViews,
   ledgerStore,
   pendingTotal,
   todayTotals,
@@ -29,10 +32,20 @@ import {
   useDictation,
 } from "./lib/speech";
 import { voiceConfig } from "./lib/voice";
-import type { LedgerState } from "./types";
+import type { LedgerGraph } from "./types";
 
 type Tab = "khaata" | "restock" | "entries";
 type Source = "voice" | "tap";
+
+const ONBOARD_KEY = "bolokhata.onboarded.v1";
+
+function readOnboarded(): boolean {
+  try {
+    return localStorage.getItem(ONBOARD_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 interface Result {
   reply: string;
@@ -58,10 +71,10 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "entries", label: "Entries" },
 ];
 
-function balanceByLooseName(state: LedgerState, name: string) {
+function balanceByLooseName(graph: LedgerGraph, name: string) {
   const target = normalizeName(name);
   if (!target) return null;
-  const all = customerBalances(state);
+  const all = customerViews(graph);
   return (
     all.find((b) => normalizeName(b.customer.name) === target) ??
     all.find((b) => normalizeName(b.customer.name).startsWith(target)) ??
@@ -72,15 +85,19 @@ function balanceByLooseName(state: LedgerState, name: string) {
 
 function App() {
   const snapshot = useLedger();
-  const state = snapshot.state;
+  const graph = snapshot.graph;
 
-  const balances = useMemo(() => customerBalances(state), [state]);
-  const totals = useMemo(() => todayTotals(state), [state]);
-  const due = useMemo(() => pendingTotal(state), [state]);
+  const balances = useMemo(() => customerViews(graph), [graph]);
+  const totals = useMemo(() => todayTotals(graph), [graph]);
+  const due = useMemo(() => pendingTotal(graph), [graph]);
   const dueCount = balances.filter((b) => b.balance > 0).length;
+  const moneyToday = totals.jama + totals.udhaar;
+  const jamaShare = moneyToday > 0 ? Math.round((totals.jama / moneyToday) * 100) : 0;
 
   const [tab, setTab] = useState<Tab>("khaata");
   const [handsFree, setHandsFree] = useState(false);
+  const [onboarded, setOnboarded] = useState(readOnboarded);
+  const [legal, setLegal] = useState<LegalTab | null>(null);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState<PendingIntent | null>(null);
   const [remoteAsr, setRemoteAsr] = useState(false);
@@ -94,6 +111,7 @@ function App() {
   const dictation = useDictation({
     onFinal: (text) => handleRef.current(text, "voice"),
   });
+
 
   // AssemblyAI is only usable if the proxy has a key; the browser recognizer always is.
   useEffect(() => {
@@ -138,16 +156,28 @@ function App() {
             tone: "warn",
           };
         }
-        if (cmd.direction === "udhaar") ledgerStore.addUdhaar(name, cmd.amount, cmd.items);
-        else ledgerStore.addJama(name, cmd.amount);
-
-        const balance = balanceByLooseName(ledgerStore.getSnapshot().state, name)?.balance ?? 0;
-        const items = cmd.items.length ? ` — ${cmd.items.join(", ")}` : "";
         const correction = cmd.corrected ? "Correction pakdi. " : "";
-        const reply =
-          cmd.direction === "udhaar"
-            ? `${correction}${name} ke khaate mein ${rupees(cmd.amount)} jud gaya${items}. Total ${rupees(balance)}.`
-            : `${correction}${name} ke ${rupees(cmd.amount)} jama ho gaye. Ab ${rupees(balance)} baaki hai.`;
+
+        if (cmd.direction === "udhaar") {
+          const result = ledgerStore.addUdhaar(name, cmd.amount, cmd.items);
+          const items = cmd.items.length ? ` — ${cmd.items.join(", ")}` : "";
+          const advance =
+            result.appliedFromAdvance > 0
+              ? ` ${rupees(result.appliedFromAdvance)} pehle ke jama se adjust ho gaya.`
+              : "";
+          const reply = `${correction}${name} ke khaate mein ${rupees(cmd.amount)} jud gaya${items}. Ab ${rupees(result.balance)} baaki hai.${advance}`;
+          return { reply, spoken: reply, tone: "ok" };
+        }
+
+        const jama = ledgerStore.addJama(name, cmd.amount);
+        const cleared = jama.cleared.length
+          ? `${jama.cleared.length} purana bill clear ho gaya. `
+          : "";
+        const advance =
+          jama.leftover > 0 ? `${rupees(jama.leftover)} advance jama hai. ` : "";
+        const reply = `${correction}${name} ke ${rupees(cmd.amount)} jama ho gaye. ${cleared}Ab ${rupees(jama.balance)} baaki hai. ${advance}`
+          .replace(/\s+/g, " ")
+          .trim();
         return { reply, spoken: reply, tone: "ok" };
       }
 
@@ -163,7 +193,7 @@ function App() {
       }
 
       case "query": {
-        const current = ledgerStore.getSnapshot().state;
+        const current = ledgerStore.getSnapshot().graph;
         const found = cmd.customerName ? balanceByLooseName(current, cmd.customerName) : null;
 
         if (cmd.customerName && !found) {
@@ -187,7 +217,7 @@ function App() {
           };
         }
 
-        const pendingList = customerBalances(current).filter((b) => b.balance > 0);
+        const pendingList = customerViews(current).filter((b) => b.balance > 0);
         if (pendingList.length === 0) {
           const reply = "Sab clear hai — kisi ka udhaar baaki nahi.";
           return { reply, spoken: reply, tone: "ok" };
@@ -228,7 +258,7 @@ function App() {
   function handleInput(raw: string, source: Source) {
     const text = raw.trim();
     if (!text) return;
-    const current = ledgerStore.getSnapshot().state;
+    const current = ledgerStore.getSnapshot().graph;
 
     const waiting = pendingRef.current;
     if (waiting) {
@@ -314,6 +344,24 @@ function App() {
     }
   }
 
+  function startApp() {
+    try {
+      localStorage.setItem(ONBOARD_KEY, "1");
+    } catch {
+      // Private mode: the screen just won't persist across reloads.
+    }
+    setOnboarded(true);
+  }
+
+  if (!onboarded) {
+    return (
+      <>
+        <Welcome onStart={startApp} onLegal={setLegal} />
+        <Legal tab={legal} onChange={setLegal} />
+      </>
+    );
+  }
+
   return (
     <div className={`app ${dictation.listening ? "is-listening" : ""}`}>
       <header className="topbar">
@@ -354,6 +402,9 @@ function App() {
             <span className="stat-label">Aaj jama</span>
             <strong className="stat-value">{rupees(totals.jama)}</strong>
             <span className="stat-note">{totals.count} entry aaj</span>
+            <span className="stat-meter" aria-hidden="true">
+              <i style={{ width: `${jamaShare}%` }} />
+            </span>
           </div>
         </section>
 
@@ -369,41 +420,40 @@ function App() {
               className={`tab ${tab === item.id ? "is-active" : ""}`}
               onClick={() => setTab(item.id)}
             >
+              <TabIcon name={item.id} />
               {item.label}
-              {item.id === "restock" && state.restock.some((r) => !r.done) ? (
-                <span className="tab-badge">{state.restock.filter((r) => !r.done).length}</span>
+              {item.id === "restock" && graph.restock.some((r) => !r.done) ? (
+                <span className="tab-badge">{graph.restock.filter((r) => !r.done).length}</span>
               ) : null}
             </button>
           ))}
         </nav>
 
-        {tab === "khaata" ? <Khaata balances={balances} /> : null}
+        {tab === "khaata" ? <Khaata views={balances} /> : null}
         {tab === "restock" ? (
-          <Restock items={state.restock} onToggle={(id) => ledgerStore.toggleRestock(id)} />
+          <Restock items={graph.restock} onToggle={(id) => ledgerStore.toggleRestock(id)} />
         ) : null}
-        {tab === "entries" ? <Entries state={state} /> : null}
+        {tab === "entries" ? <Entries graph={graph} /> : null}
 
         <p className="offline-note">
           Sab kuch isi phone mein save hota hai — market mein net ho ya na ho, khaata chalta rahega.
         </p>
-      </main>
 
-      {undoLeft > 0 ? (
-        <button
-          type="button"
-          className="undo-pill"
-          onClick={() => {
-            const undone = ledgerStore.undo();
-            if (undone) announce("Pichli entry hata di gayi.");
-          }}
-        >
-          <span className="undo-icon" aria-hidden="true">
-            ↺
-          </span>
-          Pichli entry hatao
-          <span className="undo-count">{undoLeft}s</span>
-        </button>
-      ) : null}
+        <footer className="app-foot">
+          <nav aria-label="Legal">
+            <button type="button" onClick={() => setLegal("privacy")}>
+              Privacy
+            </button>
+            <button type="button" onClick={() => setLegal("terms")}>
+              Terms
+            </button>
+            <button type="button" onClick={() => setLegal("safety")}>
+              Data safety
+            </button>
+          </nav>
+          <p>Hisaab likhne ka tool — financial yaa legal advice nahi.</p>
+        </footer>
+      </main>
 
       <Composer
         listening={dictation.listening}
@@ -413,14 +463,64 @@ function App() {
         handsFreeSupported={speechSupported()}
         busy={dictation.busy}
         error={dictation.error}
-        pendingQuestion={pending ? pending.candidates.length ? `${pending.candidates.join(" ya ")}?` : null : null}
+        pendingQuestion={pending ? `${pending.candidates.join(" ya ")}?` : null}
         chips={CHIPS}
+        undo={
+          undoLeft > 0
+            ? {
+                seconds: undoLeft,
+                onUndo: () => {
+                  const undone = ledgerStore.undo();
+                  if (undone) announce("Pichli entry hata di gayi.");
+                },
+              }
+            : null
+        }
         onTalk={toggleTalk}
         onHandsFree={changeHandsFree}
         onSubmitText={(text) => handleInput(text, "tap")}
         onCancelPending={() => updatePending(null)}
       />
+
+      <Legal tab={legal} onChange={setLegal} />
     </div>
+  );
+}
+
+function TabIcon({ name }: { name: Tab }) {
+  if (name === "khaata") {
+    return (
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+        <path
+          d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+        <path d="M5 18.5h14" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      </svg>
+    );
+  }
+  if (name === "restock") {
+    return (
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+        <path
+          d="M3.5 7.5 12 3l8.5 4.5V17L12 21l-8.5-4V7.5Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+        <path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M5 6h14M5 12h14M5 18h9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="18.5" cy="18" r="1.6" fill="currentColor" />
+    </svg>
   );
 }
 

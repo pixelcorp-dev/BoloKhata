@@ -140,9 +140,11 @@ function filterNameTokens(tokens: string[]): string[] {
 function guessNameFromText(text: string): string | null {
   const possessive =
     /\b([a-z]+(?:\s+[a-z]+){0,2})\s+(?:ke\s+khaate|ke\s+khate|ke\s+khaata|ke\s+khata|ka\s+khaata|ka\s+khaate|ka\s+hisaab|ke\s+hisaab|ka\s+hisab|ke\s+hisab|ka\s+baaki|ka|ke|ki|ko)\b/g;
+  // Speech often keeps the capital letter on a name; the pattern is lowercase.
+  const haystack = text.toLowerCase();
   let match: RegExpExecArray | null;
   let best: string | null = null;
-  while ((match = possessive.exec(text)) !== null) {
+  while ((match = possessive.exec(haystack)) !== null) {
     const tokens = filterNameTokens(match[1].split(/\s+/));
     if (tokens.length > 0) best = tokens.slice(-3).join(" ");
   }
@@ -304,10 +306,10 @@ function parseRestock(text: string): Command {
   return { type: "restock", name, qty, unit };
 }
 
-function parseQuery(text: string): Command {
+function parseQuery(text: string, customers: Customer[]): Command {
   const guess = guessNameFromText(text);
   if (!guess) return { type: "query", customerName: null };
-  const matches = matchCustomers(guess, []);
+  const matches = matchCustomers(guess, customers);
   return { type: "query", customerName: matches.length ? matches[0].name : titleCase(guess) };
 }
 
@@ -363,7 +365,7 @@ export function parseCommands(
   }
 
   if (has(padded, QUERY_WORDS) || / kitna .*baaki | kis kis /.test(padded)) {
-    return [parseQuery(raw)];
+    return [parseQuery(raw, customers)];
   }
 
   if (has(padded, RESTOCK_WORDS)) {

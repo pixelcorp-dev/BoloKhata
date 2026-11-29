@@ -4,8 +4,8 @@
   "description": "Bol kar udhaar, jama aur restock likho. Zero typing.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5EFE2",
-  "theme_color": "#0F3D2E",
+  "background_color": "#F3F3F4",
+  "theme_color": "#0A0A0B",
   "lang": "hi-IN",
   "icons": [
     {

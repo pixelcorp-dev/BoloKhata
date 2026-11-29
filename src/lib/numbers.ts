@@ -25,6 +25,11 @@ const NUMBER_WORDS: Record<string, number> = {
   chalees: 40, chaleesh: 40, paintalis: 45, pachas: 50, pachaas: 50, pachhas: 50,
   saath: 60, saathh: 60, sattar: 70, assi: 80, asi: 80, nabbe: 90, navve: 90,
   sau: 100, so: 100, hazaar: 1000, hazar: 1000, hajaar: 1000,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+  nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14,
+  fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70,
+  eighty: 80, ninety: 90,
 };
 
 const FRACTIONS: Record<string, number> = {
@@ -38,6 +43,7 @@ const FRACTIONS: Record<string, number> = {
 /** Words that scale the preceding number ("do sau" = 200). */
 const MULTIPLIERS: Record<string, number> = {
   sau: 100, so: 100, hazaar: 1000, hazar: 1000, hajaar: 1000, lakh: 100000,
+  hundred: 100, thousand: 1000,
 };
 
 /** Retail package / weight units a shopkeeper actually speaks. */
@@ -45,12 +51,15 @@ export const MEASURE_UNITS: Record<string, string> = {
   kilo: "kilo", kilos: "kilo", kg: "kilo", kgs: "kilo", kilogram: "kilo",
   gram: "gram", grams: "gram", gm: "gram", gms: "gram",
   litre: "litre", liter: "litre", litres: "litre", ltr: "litre", ml: "ml",
-  peti: "peti", petiyan: "peti", peti2: "peti", carton: "peti", cartons: "peti",
+  peti: "peti", petiyan: "peti", carton: "peti", cartons: "peti",
   basta: "basta", baste: "basta", bori: "bori", boree: "bori",
-  packet: "packet", packets: "packet", pkt: "packet", pack: "packet",
-  pao: "pao", paav: "pao", darjan: "darjan", dozen: "darjan",
+  packet: "packet", packets: "packet", pkt: "packet", pack: "packet", packs: "packet",
+  pao: "pao", paav: "pao", darjan: "darjan", dozen: "darjan", dozens: "darjan",
   piece: "piece", pieces: "piece", pcs: "piece", nag: "piece",
-  dabba: "dabba", dabbe: "dabba", bottle: "bottle", botal: "bottle", botalen: "bottle",
+  dabba: "dabba", dabbe: "dabba", bottle: "bottle", bottles: "bottle",
+  botal: "bottle", botalen: "bottle",
+  box: "box", boxes: "box", bag: "bag", bags: "bag", tin: "tin", tins: "tin",
+  jar: "jar", jars: "jar", sack: "bori", sacks: "bori",
 };
 
 const MONEY_WORDS = new Set([

@@ -17,7 +17,11 @@ export interface VoiceConfig {
 const NONE: VoiceConfig = { tts: null, asr: null };
 
 let cached: VoiceConfig | null = null;
+let cachedAt = 0;
 let pending: Promise<VoiceConfig> | null = null;
+
+/** Re-ask the proxy periodically so adding a key does not require a page rewrite. */
+const CACHE_TTL_MS = 60_000;
 
 function normalize(value: unknown): VoiceConfig {
   if (!value || typeof value !== "object") return NONE;
@@ -32,12 +36,13 @@ function normalize(value: unknown): VoiceConfig {
 
 /** Cached capability lookup; resolves to "nothing configured" if the proxy is absent. */
 export function voiceConfig(): Promise<VoiceConfig> {
-  if (cached) return Promise.resolve(cached);
+  if (cached && Date.now() - cachedAt < CACHE_TTL_MS) return Promise.resolve(cached);
   if (!pending) {
     pending = fetch("/api/config", { headers: { accept: "application/json" } })
       .then((response) => (response.ok ? response.json() : NONE))
       .then((value) => {
         cached = normalize(value);
+        cachedAt = Date.now();
         return cached;
       })
       .catch(() => NONE)

@@ -1,18 +1,27 @@
 import { useState } from "react";
-import type { CustomerBalance } from "../types";
-import { formatDate, formatTime, ledgerStore, whatsappLink } from "../lib/store";
+import type { CreditNode, CustomerView, PaymentNode } from "../types";
+import {
+  creditPaid,
+  creditRemaining,
+  creditStatus,
+  formatDate,
+  formatTime,
+  ledgerStore,
+  paymentUnallocated,
+  whatsappLink,
+} from "../lib/store";
 import { rupees } from "../lib/numbers";
 
 interface Props {
-  balances: CustomerBalance[];
+  views: CustomerView[];
 }
 
-export function Khaata({ balances }: Props) {
+export function Khaata({ views }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [phoneDraft, setPhoneDraft] = useState("");
 
-  const pending = balances.filter((b) => b.balance > 0);
-  const cleared = balances.filter((b) => b.balance === 0);
+  const pending = views.filter((view) => view.balance > 0);
+  const cleared = views.filter((view) => view.balance === 0);
 
   return (
     <div className="panel">
@@ -28,33 +37,39 @@ export function Khaata({ balances }: Props) {
       ) : null}
 
       <ul className="customer-list">
-        {[...pending, ...cleared].map((entry) => {
-          const open = openId === entry.customer.id;
-          const last = entry.entries[0];
+        {[...pending, ...cleared].map((view) => {
+          const open = openId === view.customer.id;
+          const last = view.events[0];
           return (
-            <li key={entry.customer.id} className={`customer ${open ? "is-open" : ""}`}>
+            <li key={view.customer.id} className={`customer ${open ? "is-open" : ""}`}>
               <button
                 type="button"
                 className="customer-head"
                 aria-expanded={open}
                 onClick={() => {
-                  setOpenId(open ? null : entry.customer.id);
-                  setPhoneDraft(entry.customer.phone ?? "");
+                  setOpenId(open ? null : view.customer.id);
+                  setPhoneDraft(view.customer.phone ?? "");
                 }}
               >
                 <span className="avatar" aria-hidden="true">
-                  {entry.customer.name.charAt(0).toUpperCase()}
+                  {view.customer.name.charAt(0).toUpperCase()}
                 </span>
                 <span className="customer-main">
-                  <span className="customer-name">{entry.customer.name}</span>
+                  <span className="customer-name">{view.customer.name}</span>
                   <span className="customer-meta">
                     {last
-                      ? `${last.items.length ? last.items.join(", ") : last.direction === "jama" ? "Jama" : "Udhaar"} · ${formatDate(last.at)}`
+                      ? `${last.kind === "credit" ? "Udhaar" : "Jama"} ${rupees(last.amount)} · ${formatDate(last.at)}`
                       : "Naya khaata"}
                   </span>
                 </span>
-                <span className={`customer-balance ${entry.balance > 0 ? "is-due" : "is-clear"}`}>
-                  {entry.balance > 0 ? rupees(entry.balance) : "Clear"}
+                <span
+                  className={`customer-balance ${view.balance > 0 ? "is-due" : "is-clear"}`}
+                >
+                  {view.balance > 0
+                    ? rupees(view.balance)
+                    : view.advance > 0
+                      ? `+${rupees(view.advance)}`
+                      : "Clear"}
                 </span>
               </button>
 
@@ -62,34 +77,45 @@ export function Khaata({ balances }: Props) {
                 <div className="customer-body">
                   <div className="mini-stats">
                     <span>
-                      Udhaar <strong>{rupees(entry.udhaar)}</strong>
+                      Udhaar <strong>{rupees(view.udhaarTotal)}</strong>
                     </span>
                     <span>
-                      Jama <strong>{rupees(entry.jama)}</strong>
+                      Jama <strong>{rupees(view.jamaTotal)}</strong>
                     </span>
+                    {view.advance > 0 ? (
+                      <span className="advance-note">
+                        Advance <strong>{rupees(view.advance)}</strong>
+                      </span>
+                    ) : null}
                   </div>
 
-                  <ul className="entry-list">
-                    {entry.entries.slice(0, 8).map((txn) => (
-                      <li key={txn.id} className={`entry entry--${txn.direction}`}>
-                        <span className="entry-sign">{txn.direction === "udhaar" ? "+" : "−"}</span>
-                        <span className="entry-main">
-                          <span className="entry-amount">{rupees(txn.amount)}</span>
-                          <span className="entry-meta">
-                            {txn.items.length ? txn.items.join(", ") : txn.direction === "jama" ? "Jama" : "Udhaar"}
-                            {" · "}
-                            {formatDate(txn.at)} {formatTime(txn.at)}
-                          </span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  {view.credits.length ? (
+                    <div className="bill-group">
+                      <span className="bill-group-title">Udhaar bills · {view.credits.length}</span>
+                      <ul className="bill-list">
+                        {view.credits.map((credit) => (
+                          <CreditRow key={credit.id} credit={credit} />
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {view.payments.length ? (
+                    <div className="bill-group">
+                      <span className="bill-group-title">Jama · {view.payments.length}</span>
+                      <ul className="bill-list">
+                        {view.payments.map((payment) => (
+                          <PaymentRow key={payment.id} payment={payment} />
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
 
                   <form
                     className="phone-form"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      ledgerStore.setPhone(entry.customer.id, phoneDraft);
+                      ledgerStore.setPhone(view.customer.id, phoneDraft);
                     }}
                   >
                     <input
@@ -97,16 +123,16 @@ export function Khaata({ balances }: Props) {
                       inputMode="tel"
                       placeholder="WhatsApp number (optional)"
                       value={phoneDraft}
-                      aria-label={`${entry.customer.name} ka WhatsApp number`}
+                      aria-label={`${view.customer.name} ka WhatsApp number`}
                       onChange={(event) => setPhoneDraft(event.target.value)}
                     />
                     <button type="submit">Save</button>
                   </form>
 
-                  {entry.balance > 0 ? (
+                  {view.balance > 0 ? (
                     <a
                       className="whatsapp-btn"
-                      href={whatsappLink(entry)}
+                      href={whatsappLink(view)}
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -120,6 +146,46 @@ export function Khaata({ balances }: Props) {
         })}
       </ul>
     </div>
+  );
+}
+
+function CreditRow({ credit }: { credit: CreditNode }) {
+  const status = creditStatus(credit);
+  const paid = creditPaid(credit);
+  const remaining = creditRemaining(credit);
+  return (
+    <li className={`bill bill--${status}`}>
+      <span className="bill-main">
+        <span className="bill-amount">{rupees(credit.amount)}</span>
+        <span className="bill-meta">
+          {credit.items.length ? credit.items.join(", ") : "Udhaar"} · {formatDate(credit.at)}{" "}
+          {formatTime(credit.at)}
+          {status === "partial" ? ` · ${rupees(remaining)} baaki` : ""}
+        </span>
+      </span>
+      <span className={`status-chip is-${status}`}>
+        {status === "paid" ? "Paid" : status === "partial" ? `${rupees(paid)} paid` : "Baaki"}
+      </span>
+    </li>
+  );
+}
+
+function PaymentRow({ payment }: { payment: PaymentNode }) {
+  const advance = paymentUnallocated(payment);
+  return (
+    <li className="bill bill--payment">
+      <span className="bill-main">
+        <span className="bill-amount">{rupees(payment.amount)}</span>
+        <span className="bill-meta">
+          {payment.allocations.length
+            ? `${payment.allocations.length} bill settle`
+            : "Advance jama"}{" "}
+          · {formatDate(payment.at)} {formatTime(payment.at)}
+          {advance > 0 && payment.allocations.length ? ` · ${rupees(advance)} advance` : ""}
+        </span>
+      </span>
+      <span className="status-chip is-paid">Jama</span>
+    </li>
   );
 }
 

@@ -5,20 +5,27 @@ import type { ServerEnv } from "./env";
 
 const MAX_BODY_BYTES = 12 * 1024 * 1024;
 
+class BodyTooLargeError extends Error {}
+
 function readBody(req: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
+    let stopped = false;
     req.on("data", (chunk: Buffer) => {
+      if (stopped) return;
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
-        reject(new Error("Request bahut badi hai."));
-        req.destroy();
+        stopped = true;
+        chunks.length = 0;
+        reject(new BodyTooLargeError("Request bahut badi hai."));
         return;
       }
       chunks.push(chunk);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("end", () => {
+      if (!stopped) resolve(Buffer.concat(chunks));
+    });
     req.on("error", reject);
   });
 }
@@ -60,9 +67,15 @@ function middleware(env: ServerEnv): Connect.NextHandleFunction {
         response.headers.forEach((value, key) => res.setHeader(key, value));
         res.end(Buffer.from(await response.arrayBuffer()));
       } catch (error) {
-        res.statusCode = 502;
+        const tooLarge = error instanceof BodyTooLargeError;
+        res.statusCode = tooLarge ? 413 : 502;
         res.setHeader("content-type", "application/json; charset=utf-8");
-        res.end(JSON.stringify({ code: "proxy_error", error: error instanceof Error ? error.message : "API error" }));
+        res.end(
+          JSON.stringify({
+            code: tooLarge ? "body_too_large" : "proxy_error",
+            error: error instanceof Error ? error.message : "API error",
+          }),
+        );
       }
     })();
   };

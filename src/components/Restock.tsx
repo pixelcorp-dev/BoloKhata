@@ -39,7 +39,7 @@ export function Restock({ items, onToggle }: Props) {
             <span className="restock-main">
               <span className="restock-name">{item.name}</span>
               <span className="restock-meta">
-                {formatDate(item.at)} {formatTime(item.at)} · {item.qty} {item.unit}
+                {formatDate(item.at)} {formatTime(item.at)}
               </span>
             </span>
             <span className="restock-qty">

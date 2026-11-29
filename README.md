@@ -153,11 +153,15 @@ Never prefix a secret with `VITE_` — Vite inlines those into `dist/`. `.env` i
   Sharma ka hisaab bhej do” builds a one-tap WhatsApp reminder with a pre-filled Hinglish summary.
 - **Clarification instead of guessing** — two customers named Ramesh, or a blurred “pandra / pachas”,
   and it asks aloud rather than writing a wrong number.
-- **Voice undo** — “Galti ho gayi, pichla hatao”, plus a 10-second floating Undo button after every write.
+- **Bill-level memory** — every udhaar is a bill on the customer's graph, so a payment marks the actual outstanding bills as paid
+  instead of adding an unrelated entry. Partly paid bills show `₹150 paid · ₹150 baaki`, and history is never rewritten.
+- **Voice undo** — “Galti ho gayi, pichla hatao”, plus a 10-second Undo button above the talk control after every write.
 - **Hands-free rush mode** — continuous listening gated by a retail action verb, so bargaining and
   traffic chatter never become entries.
 - **High-contrast ledger** — large balances readable from arm's length, per-customer entry history,
   restock list, and today's totals.
+- **Calm, modern UI** — near-white surfaces, one green accent, oversized circular talk control, and
+  a docked composer that stays in reach while the ledger scrolls.
 
 Quick-tap chips and a typed fallback cover phones where speech recognition is unavailable.
 
@@ -169,15 +173,51 @@ Quick-tap chips and a typed fallback cover phones where speech recognition is un
 | Speech out | Fish Audio (`server/fish.ts`) with `speechSynthesis` fallback (`src/lib/speech.ts`) | Key stays server-side; browser voice is the offline path |
 | Voice proxy | `server/api.ts` + `server/viteApiPlugin.ts` | Serves `/api/*` in dev and preview; reuse in a Worker to deploy |
 | Intent parsing | `src/lib/parser.ts` | Deterministic Hinglish/Hindi/Bengali command grammar |
+| Data model | **Memory graph**, `src/lib/graph.ts` | Customer hub → credit/payment nodes, allocations as edges |
 | Number & unit normalisation | `src/lib/numbers.ts` | Devanagari/Bengali digits, `dhai sau` → 250, `dedh kilo` → 1.5, `peti`/`basta`/`pao` |
-| Storage | `localStorage` via `src/lib/store.ts` | Offline-first; works with no network |
+| Storage | `localStorage` (`bolokhata.graph.v1`) via `src/lib/store.ts` | Offline-first; migrates the old flat ledger on first load |
 | Reminders | `wa.me` deep links | No WhatsApp Business API account needed |
-| UI | React + Vite, no runtime deps beyond React | Installable PWA (`public/manifest.webmanifest`) |
+| UI | React + Vite, no runtime deps beyond React | Installable PWA (`public/manifest.webmanifest`); black/white/green system in `src/styles.css` |
 
 `src/lib/parser.ts` returns typed commands (`log`, `restock`, `query`, `undo`, `clarify`,
 `ignored`) and holds the disambiguation state machine; `src/App.tsx` executes them, speaks the
 confirmation and logs the exchange. `src/lib/voice.ts` is the only browser code that talks to
 `/api/*`.
+
+## Memory graph
+
+A flat transaction list answers “what happened”, not “what is still owed, and which bill paid it”.
+BoloKhata keeps a small relationship graph per shop instead:
+
+```
+Ramesh Sharma (customer node)
+├── credit  ₹300  26 Nov  items: Atta 5 kilo
+│     └── allocation ₹150 ◄── payment ₹150 (29 Nov)   →  status: partial, ₹150 baaki
+├── credit  ₹350  29 Nov  items: Tel 1 litre          →  status: open
+└── payment ₹500  29 Nov  ──► clears ₹150 + ₹350      →  both bills now paid, history kept
+```
+
+**Rules the engine enforces (`src/lib/graph.ts`, pure functions):**
+
+- **Payments allocate, they never overwrite.** A payment walks the customer's unsettled credits
+  oldest-first and writes an `allocation` edge (amount + timestamp) on both the credit and the
+  payment. Nothing is deleted, so every rupee is traceable for auditing.
+- **Status is derived, not stored.** `open`, `partial`, `paid` come from
+  `creditPaid()` / `creditStatus()`; the balance is the sum of remaining amounts.
+- **Overpayment becomes an advance.** An unallocated payment stays on the graph and is applied
+  automatically to the customer's next bill, so no money is lost or double-counted.
+- **Only the allocation date changes meaning.** A credit keeps its original amount, items, date and
+  source; settlements are additive edges.
+- **Migration is lossless.** The old `bolokhata.ledger.v1` flat ledger is replayed in chronological
+  order on first load: credits become nodes, `jama` rows become payments and are allocated the same
+  way, then the legacy key is removed.
+- **Undo is graph-level.** The 10-second undo restores the previous graph snapshot rather than
+  computing an inverse operation.
+
+This is the app's data layer; `src/lib/store.ts` only persists and announces changes. Because the
+engine is isomorphic TypeScript with no browser APIs, the same functions can run inside the API
+Worker when the shop moves to a shared database (`GET /api/graph`, writes through `addCredit` /
+`addPayment`, persisted in D1) without changing the graph semantics.
 
 ## Model-assisted parsing (planned)
 
@@ -279,6 +319,10 @@ Issues and pull requests are welcome. Please run `bun run typecheck && bun run b
   device needs a PIN lock before launch; any hosted sync needs real auth and per-shop isolation.
 - WhatsApp reminders open a public `wa.me` URL with the message in the query string.
 - Customer data falls under India's DPDP Act 2023 — collect the minimum and allow deletion.
+- Policy text: [`PRIVACY.md`](PRIVACY.md) and [`TERMS.md`](TERMS.md), mirrored in the app under
+  **Privacy / Terms / Data safety** (first-run screen and the app footer). These are plain-language
+  documents, not legal advice; have a lawyer review them before a commercial launch, and replace the
+  GitHub-issues contact with a real address once you have one.
 
 ## Limitations
 
