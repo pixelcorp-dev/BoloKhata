@@ -16,6 +16,13 @@ export interface VoiceConfig {
 
 const NONE: VoiceConfig = { tts: null, asr: null };
 
+/** A hung provider request must not leave the mic paused forever. */
+function timeout(ms: number): AbortSignal {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
 let cached: VoiceConfig | null = null;
 let cachedAt = 0;
 let pending: Promise<VoiceConfig> | null = null;
@@ -38,7 +45,10 @@ function normalize(value: unknown): VoiceConfig {
 export function voiceConfig(): Promise<VoiceConfig> {
   if (cached && Date.now() - cachedAt < CACHE_TTL_MS) return Promise.resolve(cached);
   if (!pending) {
-    pending = fetch("/api/config", { headers: { accept: "application/json" } })
+    pending = fetch("/api/config", {
+      headers: { accept: "application/json" },
+      signal: timeout(4_000),
+    })
       .then((response) => (response.ok ? response.json() : NONE))
       .then((value) => {
         cached = normalize(value);
@@ -65,6 +75,7 @@ export async function synthesizeSpeech(text: string): Promise<Blob | null> {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text }),
+    signal: timeout(20_000),
   });
   if (!response.ok) return null;
   const blob = await response.blob();
@@ -77,6 +88,7 @@ export async function transcribeAudio(blob: Blob): Promise<string> {
     method: "POST",
     headers: { "content-type": blob.type || "audio/webm" },
     body: blob,
+    signal: timeout(90_000),
   });
   const data = (await response.json().catch(() => ({}))) as { text?: string; error?: string };
   if (!response.ok) throw new Error(data.error ?? `Transcribe fail (${response.status})`);

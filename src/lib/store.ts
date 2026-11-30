@@ -118,7 +118,9 @@ class LedgerStore {
     return {
       ...this.snapshot.graph,
       customers: this.snapshot.graph.customers.map((customer) =>
-        customer.id === customerId ? { ...customer, phone: phone.replace(/[^\d+]/g, "") } : customer,
+        customer.id === customerId
+          ? { ...customer, phone: phone.replace(/[^\d+]/g, "") || undefined }
+          : customer,
       ),
     };
   }
@@ -182,6 +184,10 @@ class LedgerStore {
   }
 
   undo(): { label: string } | null {
+    // The undo window is enforced here too, so a spoken "hatao" after ten
+    // seconds cannot roll back an older committed entry.
+    this.closeExpiredUndo();
+    if (!this.snapshot.undoUntil) return null;
     const last = this.history.pop();
     if (!last) return null;
     this.snapshot = { graph: last.graph, undoUntil: 0, undoLabel: null };
@@ -263,11 +269,13 @@ export function formatTime(at: number): string {
 }
 
 export function reminderMessage(view: CustomerView): string {
+  // One grouping style for every amount in the WhatsApp text.
+  const fmt = (value: number) => value.toLocaleString("en-IN");
   const lines = [
     t("reminder.greeting", { name: view.customer.name }),
     "",
     t("reminder.title"),
-    t("reminder.due", { amount: view.balance.toLocaleString("en-IN") }),
+    t("reminder.due", { amount: fmt(view.balance) }),
   ];
 
   const open = view.credits.filter((credit) => creditRemaining(credit) > 0).slice(0, 6);
@@ -280,18 +288,18 @@ export function reminderMessage(view: CustomerView): string {
       const paidText =
         paid > 0
           ? t("reminder.partial", {
-              paid,
-              left: creditRemaining(credit),
-              amount: credit.amount,
+              paid: fmt(paid),
+              left: fmt(creditRemaining(credit)),
+              amount: fmt(credit.amount),
             })
           : "";
-      lines.push(`+₹${credit.amount} ${formatDate(credit.at)}${items}${paidText}`);
+      lines.push(`+₹${fmt(credit.amount)} ${formatDate(credit.at)}${items}${paidText}`);
     });
   }
 
   if (view.advance > 0) {
     lines.push("");
-    lines.push(t("reminder.advance", { amount: view.advance }));
+    lines.push(t("reminder.advance", { amount: fmt(view.advance) }));
   }
 
   lines.push("");

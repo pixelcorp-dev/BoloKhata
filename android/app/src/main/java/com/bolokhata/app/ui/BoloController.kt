@@ -159,12 +159,17 @@ class BoloController(
                     tr.s("reply.appliedAdvance", "amount" to rupees(result.appliedFromAdvance))
                 } else ""
                 val balance = store.viewFor(result.customer.id)?.balance ?: 0.0
+                val balanceText = if (balance > 0) {
+                    tr.s("reply.stillDue", "balance" to rupees(balance))
+                } else {
+                    tr.s("reply.allClear")
+                }
                 val reply = correction + tr.s(
                     "reply.udhaar",
                     "name" to result.customer.name,
                     "amount" to rupees(command.amount),
                     "items" to items,
-                    "balance" to rupees(balance),
+                    "balanceText" to balanceText,
                     "advance" to advance,
                 )
                 Outcome(reply, reply, Tone.OK)
@@ -177,12 +182,18 @@ class BoloController(
                 val advance = if (result.leftover > 0) {
                     tr.s("reply.advanceLeft", "amount" to rupees(result.leftover))
                 } else ""
+                val balance = view?.balance ?: 0.0
+                val balanceText = if (balance > 0) {
+                    tr.s("reply.stillDue", "balance" to rupees(balance))
+                } else {
+                    tr.s("reply.allClear")
+                }
                 val reply = (correction + tr.s(
                     "reply.jama",
                     "name" to result.customer.name,
                     "amount" to rupees(command.amount),
                     "cleared" to cleared,
-                    "balance" to rupees(view?.balance ?: 0.0),
+                    "balanceText" to balanceText,
                     "advance" to advance,
                 )).replace(Regex("\\s+"), " ").trim()
                 Outcome(reply, reply, Tone.OK)

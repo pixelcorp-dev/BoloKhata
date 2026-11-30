@@ -59,7 +59,8 @@ export function Intro({ onBack, onStart, onLegal }: Props) {
             source: "tap",
           });
     const view = customerView(result.graph, result.customer);
-    return { cmd, view, reminder: reminderMessage(view) };
+    // A reminder only makes sense when something is actually due.
+    return { cmd, view, reminder: view.balance > 0 ? reminderMessage(view) : null };
   }, [commands]);
 
   return (

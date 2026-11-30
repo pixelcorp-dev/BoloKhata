@@ -38,8 +38,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -345,7 +348,11 @@ fun IntroScreen(
     onStart: () -> Unit,
     onLegal: (LegalTab) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
         ScreenHeader(
             title = tr.s("intro.live"),
             subtitle = "BoloKhata",
@@ -365,16 +372,18 @@ fun IntroScreen(
                 letterSpacing = 1.2.sp,
             )
             Spacer(Modifier.height(6.dp))
-            Row {
-                Text(tr.s("intro.h1a"), style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    tr.s("intro.h1e"),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(tr.s("intro.h1b"), style = MaterialTheme.typography.headlineMedium)
-            }
+            // Read the theme colour in composable scope; buildAnnotatedString is not composable.
+            val introAccent = MaterialTheme.colorScheme.primary
+            Text(
+                buildAnnotatedString {
+                    append(tr.s("intro.h1a"))
+                    withStyle(SpanStyle(color = introAccent, fontWeight = FontWeight.Bold)) {
+                        append(tr.s("intro.h1e"))
+                    }
+                    append(tr.s("intro.h1b"))
+                },
+                style = MaterialTheme.typography.headlineMedium,
+            )
             Spacer(Modifier.height(10.dp))
             Text(
                 tr.s("intro.body"),
@@ -651,7 +660,8 @@ private fun buildDemo(text: String, tr: Tr): DemoView {
                     " · " + com.bolokhata.app.core.rupees(first.amount),
                 fields = fields,
                 note = note,
-                reminder = view?.let { com.bolokhata.app.core.reminderMessage(it, tr) },
+                // A reminder only makes sense when something is actually due.
+                reminder = view?.takeIf { it.balance > 0 }?.let { com.bolokhata.app.core.reminderMessage(it, tr) },
             )
         }
 

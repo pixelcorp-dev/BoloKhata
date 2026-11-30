@@ -40,6 +40,15 @@ const FRACTIONS: Record<string, number> = {
   aadha: 0.5, adha: 0.5, aadhi: 0.5,
 };
 
+/** How a fraction shifts a following whole number: "paune do" = 1.75. */
+const FRACTION_DELTA: Record<string, number> = {
+  sawa: 0.25, sava: 0.25, sawaa: 0.25,
+  dedh: 0.5, derh: 0.5, dedhh: 0.5,
+  dhai: 0.5, dhaai: 0.5, dhaayi: 0.5,
+  paune: -0.25, pauna: -0.25, pone: -0.25,
+  aadha: 0.5, adha: 0.5, aadhi: 0.5,
+};
+
 /** Words that scale the preceding number ("do sau" = 200). */
 const MULTIPLIERS: Record<string, number> = {
   sau: 100, so: 100, hazaar: 1000, hazar: 1000, hajaar: 1000, lakh: 100000,
@@ -73,7 +82,8 @@ export function normalizeText(raw: string): string {
     .replace(/[०-९০-৯]/g, (d) => DIGITS[d] ?? d)
     .replace(/[₹]/g, " rupaye ")
     .replace(/[^\p{L}\p{N}\s.,?]/gu, " ")
-    .replace(/(\d),(\d)/g, "$1$2")
+    // "1,250", "12,34,567" and "1,00,000" are one number, not a list.
+    .replace(/(\d),(?=\d)/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -139,16 +149,29 @@ export function findNumbers(tokens: string[]): FoundNumber[] {
     let sawAny = false;
 
     while (i < tokens.length && isNumberToken(tokens[i])) {
-      const part = readNumberToken(tokens[i]);
+      const token = tokens[i];
+      const part = readNumberToken(token);
       if (!part) break;
       sawAny = true;
       if (part.kind === "mult") {
         acc += (pending || 1) * part.value;
         pending = 0;
+        i += 1;
+      } else if (token in FRACTION_DELTA) {
+        const nextToken = tokens[i + 1];
+        const nextPart = nextToken ? readNumberToken(nextToken) : null;
+        if (nextPart && nextPart.kind === "value" && !(nextToken in FRACTION_DELTA)) {
+          // "paune do sau" = 175, not 275.
+          pending += nextPart.value + FRACTION_DELTA[token];
+          i += 2;
+        } else {
+          pending += part.value;
+          i += 1;
+        }
       } else {
         pending += part.value;
+        i += 1;
       }
-      i += 1;
     }
 
     let value = acc + pending;

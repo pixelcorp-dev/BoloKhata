@@ -172,11 +172,15 @@ function App() {
             result.appliedFromAdvance > 0
               ? t("reply.appliedAdvance", { amount: rupees(result.appliedFromAdvance) })
               : "";
+          const balanceText =
+            result.balance > 0
+              ? t("reply.stillDue", { balance: rupees(result.balance) })
+              : t("reply.allClear");
           const reply = `${correction}${t("reply.udhaar", {
             name,
             amount: rupees(cmd.amount),
             items,
-            balance: rupees(result.balance),
+            balanceText,
             advance,
           })}`;
           return { reply, spoken: reply, tone: "ok" };
@@ -186,11 +190,15 @@ function App() {
         const cleared = jama.cleared.length ? t("reply.cleared", { n: jama.cleared.length }) : "";
         const advance =
           jama.leftover > 0 ? t("reply.advanceLeft", { amount: rupees(jama.leftover) }) : "";
+        const balanceText =
+          jama.balance > 0
+            ? t("reply.stillDue", { balance: rupees(jama.balance) })
+            : t("reply.allClear");
         const reply = `${correction}${t("reply.jama", {
           name,
           amount: rupees(cmd.amount),
           cleared,
-          balance: rupees(jama.balance),
+          balanceText,
           advance,
         })}`
           .replace(/\s+/g, " ")
@@ -341,7 +349,11 @@ function App() {
 
   useEffect(() => {
     if (!snapshot.undoUntil) return;
-    const id = window.setInterval(() => tick((v) => v + 1), 250);
+    const id = window.setInterval(() => {
+      // Stop the countdown once the window is over instead of re-rendering forever.
+      if (Date.now() >= snapshot.undoUntil) window.clearInterval(id);
+      tick((v) => v + 1);
+    }, 250);
     return () => window.clearInterval(id);
   }, [snapshot.undoUntil]);
 
@@ -398,7 +410,8 @@ function App() {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    // Revoking straight away can cancel the download in some browsers.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
   }
 
   function clearAll() {
@@ -512,13 +525,13 @@ function App() {
         <footer className="app-foot">
           <nav aria-label={t("welcome.legalAria")}>
             <button type="button" onClick={() => setLegal("privacy")}>
-              Privacy
+              {t("legal.privacy")}
             </button>
             <button type="button" onClick={() => setLegal("terms")}>
-              Terms
+              {t("legal.terms")}
             </button>
             <button type="button" onClick={() => setLegal("safety")}>
-              Data safety
+              {t("legal.safety")}
             </button>
           </nav>
           <p>{t("app.disclaimer")}</p>
@@ -541,7 +554,15 @@ function App() {
                 seconds: undoLeft,
                 onUndo: () => {
                   const undone = ledgerStore.undo();
-                  if (undone) announce(t("reply.undoneShort"));
+                  if (!undone) return;
+                  // The exchange log is the only feedback surface on screen, so
+                  // show the reversal there as well as speaking it.
+                  record(t("chips.undo"), {
+                    reply: t("reply.undone", { label: undone.label }),
+                    spoken: "",
+                    tone: "ok",
+                  });
+                  announce(t("reply.undoneShort"));
                 },
               }
             : null

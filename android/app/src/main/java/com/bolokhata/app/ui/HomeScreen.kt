@@ -218,7 +218,6 @@ fun MainScreen(
                         views = views,
                         tr = tr,
                         store = store,
-                        settings = settings,
                     )
                     MainTab.HISTORY -> HistoryTab(graph = graph, tr = tr)
                     MainTab.RESTOCK -> RestockTab(graph = graph, tr = tr, store = store)
@@ -252,7 +251,6 @@ private fun LedgerTab(
     views: List<CustomerView>,
     tr: Tr,
     store: LedgerStore,
-    settings: AppSettings,
 ) {
     var search by remember { mutableStateOf("") }
     var newCustomer by remember { mutableStateOf(false) }
@@ -310,14 +308,14 @@ private fun LedgerTab(
         if (ordered.isEmpty()) {
             item {
                 EmptyState(
-                    title = tr.s("khaata.empty"),
+                    title = if (views.isEmpty()) tr.s("khaata.empty") else tr.s("khaata.noMatch"),
                     note = tr.s("app.offline"),
                 )
             }
         }
 
         items(ordered, key = { it.customer.id }) { view ->
-            CustomerCard(view = view, tr = tr, store = store, settings = settings)
+            CustomerCard(view = view, tr = tr, store = store)
         }
 
         item {
@@ -396,7 +394,6 @@ private fun CustomerCard(
     view: CustomerView,
     tr: Tr,
     store: LedgerStore,
-    settings: AppSettings,
 ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
@@ -471,7 +468,11 @@ private fun CustomerCard(
                         },
                     )
                     Text(
-                        if (view.balance > 0) tr.s("status.baaki") else tr.s("khaata.advance"),
+                        when {
+                            view.balance > 0 -> tr.s("status.baaki")
+                            view.advance > 0 -> tr.s("khaata.advance")
+                            else -> tr.s("khaata.clearBadge")
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -485,17 +486,20 @@ private fun CustomerCard(
                             tr.s("khaata.udhaar") + " " + rupees(view.udhaarTotal),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
                         )
                         Text(
                             tr.s("khaata.jama") + " " + rupees(view.jamaTotal),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
                         )
                         if (view.advance > 0) {
                             Text(
                                 tr.s("khaata.advance") + " " + rupees(view.advance),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = BrandGreen,
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
@@ -752,6 +756,7 @@ private fun HistoryTab(graph: LedgerGraph, tr: Tr) {
 @Composable
 private fun RestockTab(graph: LedgerGraph, tr: Tr, store: LedgerStore) {
     val pending = graph.restock.count { !it.done }
+    var deleteId by remember { mutableStateOf<String?>(null) }
     if (graph.restock.isEmpty()) {
         Column {
             ScreenHeader(title = tr.s("restock.title"), subtitle = tr.s("restock.note", "n" to 0))
@@ -805,7 +810,7 @@ private fun RestockTab(graph: LedgerGraph, tr: Tr, store: LedgerStore) {
                         if (item.done) BrandGreen.copy(alpha = 0.16f) else BrandAmber.copy(alpha = 0.16f),
                         if (item.done) BrandGreen else BrandAmber,
                     )
-                    IconButton(onClick = { store.deleteRestock(item.id) }) {
+                    IconButton(onClick = { deleteId = item.id }) {
                         Icon(
                             Icons.Rounded.Delete,
                             contentDescription = tr.s("restock.delete"),
@@ -817,5 +822,26 @@ private fun RestockTab(graph: LedgerGraph, tr: Tr, store: LedgerStore) {
             }
         }
         item { Spacer(Modifier.height(72.dp)) }
+    }
+
+    // Removing a restock item cannot be undone, so confirm the tap first.
+    val target = graph.restock.firstOrNull { it.id == deleteId }
+    if (target != null) {
+        AlertDialog(
+            onDismissRequest = { deleteId = null },
+            title = { Text(tr.s("restock.delete")) },
+            text = { Text(tr.s("restock.deleteConfirm", "name" to target.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.deleteRestock(target.id)
+                    deleteId = null
+                }) {
+                    Text(tr.s("action.delete"), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteId = null }) { Text(tr.s("action.cancel")) }
+            },
+        )
     }
 }

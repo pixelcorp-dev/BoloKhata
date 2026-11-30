@@ -35,6 +35,11 @@ fun BoloApp(store: LedgerStore, settings: AppSettings, speech: SpeechController)
     var route by remember { mutableStateOf<Route>(Route.Main) }
     var legal by remember { mutableStateOf<LegalTab?>(null) }
 
+    // "Start over" can be tapped inside Settings; after re-onboarding, land on the ledger.
+    LaunchedEffect(state.onboarded) {
+        if (!state.onboarded) route = Route.Main
+    }
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (!state.onboarded || state.consentAt == null) {
             OnboardingFlow(
@@ -93,7 +98,8 @@ private fun OnboardingFlow(
         IntroScreen(
             tr = tr,
             onBack = { showIntro = false },
-            onStart = { settings.acceptConsent() },
+            // Consent is only accepted from the Welcome screen's explicit checkbox.
+            onStart = { showIntro = false },
             onLegal = onLegal,
         )
     } else {

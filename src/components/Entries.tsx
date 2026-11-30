@@ -15,13 +15,15 @@ export function Entries({ graph }: { graph: LedgerGraph }) {
   useLang();
   const nameById = new Map(graph.customers.map((customer) => [customer.id, customer.name]));
   const balanceById = new Map(customerViews(graph).map((view) => [view.customer.id, view.balance]));
-  const events = allEvents(graph).slice(0, 40);
+  const all = allEvents(graph);
+  // Show every event: a ledger that silently hid old entries looked like data loss.
+  const events = all;
 
   return (
     <div className="panel">
       <div className="panel-head">
         <h2>{t("entries.title")}</h2>
-        <span className="panel-note">{t("entries.note", { n: events.length })}</span>
+        <span className="panel-note">{t("entries.note", { n: all.length })}</span>
       </div>
 
       {events.length === 0 ? (

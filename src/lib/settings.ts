@@ -58,6 +58,10 @@ function applyTheme(next: Theme): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = next;
   document.documentElement.style.colorScheme = next;
+  // Keep the browser chrome in step with the app theme.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", next === "dark" ? "#08080a" : "#f3f3f4");
 }
 
 applyTheme(theme);

@@ -12,12 +12,15 @@ private val ACTION_VERBS = listOf(
     "daal", "dal", "dal do", "daal do", "chadhao", "chada", "chadha do",
     "pucho", "batao", "bata do", "clear", "paid", "chukaya", "chuka", "bhugtan",
     "settle", "la do", "laana", "lagao", "udhaar", "udhar",
+    "owe", "owes", "bought", "buy", "took", "gave", "give", "add",
+    "diya", "diye", "liya", "liye", "bheja", "bheje", "sent",
 )
 
 private val UNDO_WORDS = listOf("hatao", "hata", "hata do", "hata de", "undo", "rollback", "wapas karo")
 private val QUERY_WORDS = listOf(
-    "kis kis", "kis-kis", "kaun kaun", "kitna baaki", "kitne baaki",
-    "kitna baki", "kitne baki", "hisaab", "hisab", "ledger",
+    "kis kis", "kis-kis", "kaun kaun", "kaun baaki", "kaun baqi", "kaun baki",
+    "baaki kaun", "baki kaun", "kitna baaki", "kitne baaki",
+    "kitna baki", "kitne baki", "who owes", "hisaab", "hisab", "ledger",
     "list bhej", "reminder", "khaata batao", "baaki batao",
 )
 private val RESTOCK_WORDS = listOf(
@@ -29,17 +32,26 @@ private val SETTLE_WORDS = listOf(
     "bhugtan", "chuka", "chukaya", "settle", "de diya", "de diye", "wapas kar",
     "paisa diya", "paisa de diya",
 )
-private val REPAIR_CUES = listOf("nahi", "nahin", "nai", "matlab", "sorry", "galat", "arre nahi")
+/** "… diya" / "… gave" with an agent ("ne") means money received. */
+private val GIVE_VERBS = listOf("diya", "diye", "bheja", "bheje", "gave", "give", "sent")
+/** Explicit credit wording, where a give-verb is still a new udhaar. */
+private val CREDIT_PHRASES = listOf(
+    "udhaar diya", "udhar diya", "credit diya", "udhaar de diya", "udhar de diya",
+    "gave udhaar", "gave credit", "give udhaar", "give credit", "on credit",
+)
+private val REPAIR_CUES = listOf(
+    "nahi", "nahin", "nai", "matlab", "sorry", "galat", "arre nahi", "actually",
+)
 
 private val NAME_STOPWORDS = setOf(
     "aaj", "kal", "abhi", "parso", "subah", "shaam", "raat", "kis", "kis-kis",
     "kaun", "kaunse", "sab", "sabka", "total", "kitna", "kitne", "udhaar", "udhar",
     "baaki", "baki", "hisaab", "hisab", "ledger", "list", "reminder", "ek", "aur",
-    "please", "plz", "bhaiya", "sahab",
+    "please", "plz", "bhaiya", "sahab", "who", "whom", "money", "due", "owes", "ne",
 )
 
 private val ITEM_FILLERS = setOf(
-    "aur", "and", "ka", "ke", "ki", "ko", "mein", "me", "se", "hai", "hain", "tha",
+    "aur", "and", "of", "ka", "ke", "ki", "ko", "mein", "me", "se", "hai", "hain", "tha",
     "the", "ho", "gaya", "gayi", "gaye", "likho", "likh", "likhdo", "jodo",
     "jod", "chadhao", "chada", "kar", "karo", "do", "dedo", "de", "diya", "diye",
     "aaj", "kal", "abhi", "bhi", "please", "plz", "udhaar", "udhar", "khaate",
@@ -48,7 +60,9 @@ private val ITEM_FILLERS = setOf(
     "rupee", "rupees", "rupya", "rupay", "paisa", "paise", "rs", "mangwana",
     "mangwani", "mangao", "mangwao", "order", "karna", "karni", "chahiye", "liye",
     "stock", "restock", "lo", "le", "dena", "dijiye", "kijiye", "raha", "rahi",
-    "rahe", "batao", "bata", "bhej", "bhejo",
+    "rahe", "batao", "bata", "bhej", "bhejo", "paid", "pay", "payment",
+    "owe", "owes", "bought", "buy", "took", "gave", "give", "add", "adds",
+    "settled", "received", "sent",
 )
 
 /** Verbs that make a following "do"/"de" grammatical rather than a number. */
@@ -81,15 +95,25 @@ fun normalizeName(value: String): String =
         .replace(Regex("\\s+"), " ")
         .trim()
 
-private fun filterNameTokens(tokens: List<String>): List<String> = tokens.filter { t ->
-    t.length > 1 &&
-        !NAME_STOPWORDS.contains(t) &&
-        !ITEM_FILLERS.contains(t) &&
-        !Regex("^\\d+$").matches(t) &&
-        !has(" $t ", UNDO_WORDS) &&
-        !has(" $t ", QUERY_WORDS) &&
-        !has(" $t ", RESTOCK_WORDS)
-}
+/**
+ * Keeps name-like words. `strict` also drops verbs and filler particles;
+ * the possessive path retries without that when the whole name was a word
+ * like "Diya", which is both a common name and the verb "gave".
+ */
+private fun filterNameTokens(tokens: List<String>, strict: Boolean = true): List<String> =
+    tokens.filter { t ->
+        t.length > 1 &&
+            !NAME_STOPWORDS.contains(t) &&
+            // Number words ("paune", "das") are never a customer name.
+            !isNumberToken(t) &&
+            !Regex("^\\d+$").matches(t) &&
+            !has(" $t ", UNDO_WORDS) &&
+            !has(" $t ", QUERY_WORDS) &&
+            !has(" $t ", RESTOCK_WORDS) &&
+            (!strict ||
+                (// "Sunita paid 250" must not turn the verb into part of the name.
+                    !ITEM_FILLERS.contains(t) && !has(" $t ", ACTION_VERBS)))
+    }
 
 private val POSSESSIVE = Regex(
     "\\b([a-z]+(?:\\s+[a-z]+){0,2})\\s+(?:ke\\s+khaate|ke\\s+khate|ke\\s+khaata|ke\\s+khata|" +
@@ -102,8 +126,11 @@ private fun guessNameFromText(text: String): String? {
     val haystack = text.lowercase()
     var best: String? = null
     for (match in POSSESSIVE.findAll(haystack)) {
-        val tokens = filterNameTokens(match.groupValues[1].split(Regex("\\s+")))
-        if (tokens.isNotEmpty()) best = tokens.takeLast(3).joinToString(" ")
+        val raw = match.groupValues[1].split(Regex("\\s+"))
+        val strict = filterNameTokens(raw)
+        // "Diya ko 100" names a customer, even though "diya" is also "gave".
+        val name = if (strict.isNotEmpty()) strict else filterNameTokens(raw, strict = false)
+        if (name.isNotEmpty()) best = name.takeLast(3).joinToString(" ")
     }
     if (best != null) return best
 
@@ -148,12 +175,25 @@ private fun extractItems(tokens: List<String>): List<String> {
         .map { titleCase(it) }
 }
 
-private fun directionOf(padded: String): String = if (has(padded, SETTLE_WORDS)) "jama" else "udhaar"
+private fun directionOf(padded: String, tokens: List<String>): String {
+    // "50 udhaar diya" is a new debt, even though it ends in "diya".
+    if (has(padded, CREDIT_PHRASES)) return "udhaar"
+    if (has(padded, SETTLE_WORDS)) return "jama"
+    // "Ramesh ne 50 diya" / "Ramesh gave 50" is money received;
+    // "Ramesh ko 50 diya" is a new udhaar, so the bare verb is not enough.
+    val gave =
+        tokens.contains("ne") ||
+            tokens.contains("gave") ||
+            tokens.contains("give") ||
+            tokens.contains("sent")
+    if (gave && has(padded, GIVE_VERBS)) return "jama"
+    return "udhaar"
+}
 
 private fun parseLedger(text: String, customers: List<CustomerNode>, tr: Tr): Command {
     val tokens = dropFillerParticles(tokenize(text))
     val padded = " ${tokens.joinToString(" ")} "
-    val direction = directionOf(padded)
+    val direction = directionOf(padded, tokens)
 
     // ---- conversational repair: "200, nahi 250"
     var amountTokens = tokens
@@ -224,15 +264,23 @@ private fun parseRestock(text: String): Command {
     val qty = chosen?.value ?: 1.0
     val unit = chosen?.unit ?: "packet"
     val after = if (chosen != null) tokens.drop(chosen.end) else tokens
+    // "cheeni 2 kilo mangwana" puts the item before the quantity.
+    val before = if (chosen != null) tokens.take(chosen.start) else emptyList()
 
-    val words = mutableListOf<String>()
-    for (token in after) {
-        if (ITEM_FILLERS.contains(token) || MEASURE_UNITS.containsKey(token) || isMoneyWord(token)) continue
-        if (has(" $token ", RESTOCK_WORDS) || has(" $token ", ACTION_VERBS)) continue
-        if (token.firstOrNull()?.isDigit() == true) continue
-        words.add(token)
+    fun itemWords(source: List<String>): List<String> {
+        val words = mutableListOf<String>()
+        for (token in source) {
+            if (ITEM_FILLERS.contains(token) || MEASURE_UNITS.containsKey(token) || isMoneyWord(token)) continue
+            if (has(" $token ", RESTOCK_WORDS) || has(" $token ", ACTION_VERBS)) continue
+            if (token.firstOrNull()?.isDigit() == true || isNumberToken(token)) continue
+            words.add(token)
+        }
+        return words
     }
-    val name = titleCase(words.joinToString(" ").trim()).ifEmpty { "Item" }
+
+    val words = itemWords(after)
+    val name = titleCase((if (words.isNotEmpty()) words else itemWords(before)).joinToString(" ").trim())
+        .ifEmpty { "Item" }
     return Command.Restock(name, qty, unit)
 }
 

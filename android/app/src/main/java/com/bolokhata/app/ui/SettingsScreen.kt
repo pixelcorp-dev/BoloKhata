@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -69,7 +70,9 @@ import com.bolokhata.app.data.ThemeMode
 import com.bolokhata.app.i18n.LANGUAGES
 import com.bolokhata.app.i18n.Tr
 import com.bolokhata.app.i18n.languageName
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(
@@ -102,7 +105,7 @@ fun SettingsScreen(
                 context.contentResolver.openOutputStream(uri)?.use { stream ->
                     stream.write(store.exportJson().toByteArray(Charsets.UTF_8))
                 }
-            }.onSuccess { message = tr.s("settings.export") }
+            }.onSuccess { message = tr.s("settings.exported") }
                 .onFailure { message = tr.s("settings.restoreFail") }
         }
     }
@@ -148,6 +151,7 @@ fun SettingsScreen(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .imePadding(),
     ) {
         ScreenHeader(
@@ -230,14 +234,8 @@ fun SettingsScreen(
                                 testStatus = null
                             },
                             label = {
-                                Column {
-                                    Text(provider.label, style = MaterialTheme.typography.labelMedium)
-                                    Text(
-                                        provider.freeNote,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+                                // A chip has a single compact line; the free-tier note sits below the row.
+                                Text(provider.label, style = MaterialTheme.typography.labelMedium)
                             },
                         )
                     }
@@ -309,12 +307,17 @@ fun SettingsScreen(
                         onClick = {
                             settings.setModel(modelDraft)
                             settings.setBaseUrl(baseDraft)
+                            // Show the effective fallback when the fields were left blank.
+                            modelDraft = settings.state.value.model
+                            baseDraft = settings.state.value.baseUrl
                             if (keyDraft.isNotBlank()) {
                                 settings.setKey(keyDraft)
                                 settings.setAiEnabled(true)
                                 keyDraft = ""
+                                testStatus = tr.s("settings.keySaved")
+                            } else {
+                                testStatus = tr.s("settings.saved")
                             }
-                            testStatus = tr.s("settings.keySaved")
                         },
                         shape = RoundedCornerShape(12.dp),
                     ) {
@@ -332,9 +335,11 @@ fun SettingsScreen(
                             }
                             testing = true
                             testStatus = null
+                            val testModel = modelDraft.trim().ifBlank { state.provider.defaultModel }
+                            val testBase = baseDraft.trim().ifBlank { state.provider.baseUrl }
                             scope.launch {
                                 val result = runCatching {
-                                    AiAssist.test(state.provider, modelDraft, baseDraft, key)
+                                    AiAssist.test(state.provider, testModel, testBase, key)
                                 }
                                 testing = false
                                 testStatus = if (result.isSuccess) {
@@ -357,7 +362,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = {
-                        Intents.openUrl(context, state.provider.keyUrl, tr.s("mic.error"))
+                        Intents.openUrl(context, state.provider.keyUrl, tr.s("action.openFailed"))
                     }) {
                         Text(tr.s("settings.getKey"), style = MaterialTheme.typography.labelMedium)
                     }
@@ -531,7 +536,7 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     store.clearAll()
                     confirmClear = false
-                    message = tr.s("settings.clearNote")
+                    message = tr.s("settings.cleared")
                 }) {
                     Text(tr.s("action.delete"), color = MaterialTheme.colorScheme.error)
                 }
@@ -576,10 +581,12 @@ private fun ContactsDialog(store: LedgerStore, tr: Tr, onClose: () -> Unit) {
     var added by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
-        contacts = ContactsReader.read(context)
+        // Reading the address book is blocking; keep it off the main thread.
+        contacts = withContext(Dispatchers.IO) { ContactsReader.read(context) }
     }
 
-    val existing = remember { store.graph.customers.associateBy { it.name.lowercase() } }
+    // Recomputed on every pass so a just-added contact shows "already in the ledger".
+    val existing = store.graph.customers.associateBy { it.name.lowercase() }
     val filtered = remember(contacts, search) {
         val list = contacts.orEmpty()
         if (search.isBlank()) list
@@ -623,7 +630,8 @@ private fun ContactsDialog(store: LedgerStore, tr: Tr, onClose: () -> Unit) {
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        items(filtered, key = { it.name + it.phone }) { contact ->
+                        // Duplicate contacts share name+phone, so no key here.
+                        items(filtered) { contact ->
                             val already = existing.containsKey(contact.name.lowercase())
                             SectionCard {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

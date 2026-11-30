@@ -91,11 +91,22 @@ class AppSettings(context: Context) {
     fun setAiEnabled(on: Boolean) = commit { it.copy(aiEnabled = on) }
 
     fun setProvider(provider: AiProvider) = commit {
-        it.copy(providerId = provider.id, model = provider.defaultModel, baseUrl = provider.baseUrl)
+        it.copy(
+            providerId = provider.id,
+            model = provider.defaultModel,
+            baseUrl = provider.baseUrl,
+            // "Key saved" must describe the newly selected provider, not the old one.
+            hasKey = secrets.has(keyName(provider.id)),
+        )
     }
 
-    fun setModel(model: String) = commit { it.copy(model = model.trim()) }
-    fun setBaseUrl(url: String) = commit { it.copy(baseUrl = url.trim()) }
+    fun setModel(model: String) = commit {
+        it.copy(model = model.trim().ifBlank { it.provider.defaultModel })
+    }
+
+    fun setBaseUrl(url: String) = commit {
+        it.copy(baseUrl = url.trim().ifBlank { it.provider.baseUrl })
+    }
 
     fun setKey(value: String) {
         val provider = _state.value.provider

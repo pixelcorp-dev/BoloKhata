@@ -51,11 +51,6 @@ fun LegalOverlay(tab: LegalTab, tr: Tr, lang: Lang, onClose: () -> Unit) {
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp),
                 ) {
-                    Text(
-                        tr.s("legal.updated"),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     doc.sections.forEach { section ->
                         Spacer(Modifier.height(16.dp))
                         Text(

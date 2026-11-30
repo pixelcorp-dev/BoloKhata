@@ -50,7 +50,8 @@ fun reminderMessage(view: CustomerView, tr: Tr): String {
 
 fun whatsappLink(view: CustomerView, tr: Tr): String {
     val phone = view.customer.phone?.replace(Regex("\\D"), "") ?: ""
-    val text = URLEncoder.encode(reminderMessage(view, tr), "UTF-8")
+    // URLEncoder writes a space as "+"; wa.me expects %20 in the text query.
+    val text = URLEncoder.encode(reminderMessage(view, tr), "UTF-8").replace("+", "%20")
     return if (phone.isNotEmpty()) "https://wa.me/$phone?text=$text" else "https://wa.me/?text=$text"
 }
 

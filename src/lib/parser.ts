@@ -1,5 +1,5 @@
 import type { Customer } from "../types";
-import { findNumbers, isMoneyWord, MEASURE_UNITS, tokenize } from "./numbers";
+import { findNumbers, isMoneyWord, isNumberToken, MEASURE_UNITS, tokenize } from "./numbers";
 import { joinOr, t } from "./i18n";
 
 export type Direction = "udhaar" | "jama";
@@ -45,12 +45,15 @@ const ACTION_VERBS = [
   "daal", "dal", "dal do", "daal do", "chadhao", "chada", "chadha do",
   "pucho", "batao", "bata do", "clear", "paid", "chukaya", "chuka", "bhugtan",
   "settle", "la do", "laana", "lagao", "udhaar", "udhar",
+  "owe", "owes", "bought", "buy", "took", "gave", "give", "add",
+  "diya", "diye", "liya", "liye", "bheja", "bheje", "sent",
 ];
 
 const UNDO_WORDS = ["hatao", "hata", "hata do", "hata de", "undo", "rollback", "wapas karo"];
 const QUERY_WORDS = [
-  "kis kis", "kis-kis", "kaun kaun", "kitna baaki", "kitne baaki",
-  "kitna baki", "kitne baki", "hisaab", "hisab", "ledger",
+  "kis kis", "kis-kis", "kaun kaun", "kaun baaki", "kaun baqi", "kaun baki",
+  "baaki kaun", "baki kaun", "kitna baaki", "kitne baaki",
+  "kitna baki", "kitne baki", "who owes", "hisaab", "hisab", "ledger",
   "list bhej", "reminder", "khaata batao", "baaki batao",
 ];
 const RESTOCK_WORDS = [
@@ -62,17 +65,26 @@ const SETTLE_WORDS = [
   "bhugtan", "chuka", "chukaya", "settle", "de diya", "de diye", "wapas kar",
   "paisa diya", "paisa de diya",
 ];
-const REPAIR_CUES = ["nahi", "nahin", "nai", "matlab", "sorry", "galat", "arre nahi"];
+/** "… diya" / "… gave" with an agent ("ne") means money received. */
+const GIVE_VERBS = ["diya", "diye", "bheja", "bheje", "gave", "give", "sent"];
+/** Explicit credit wording, where a give-verb is still a new udhaar. */
+const CREDIT_PHRASES = [
+  "udhaar diya", "udhar diya", "credit diya", "udhaar de diya", "udhar de diya",
+  "gave udhaar", "gave credit", "give udhaar", "give credit", "on credit",
+];
+const REPAIR_CUES = [
+  "nahi", "nahin", "nai", "matlab", "sorry", "galat", "arre nahi", "actually",
+];
 
 const NAME_STOPWORDS = new Set([
   "aaj", "kal", "abhi", "parso", "subah", "shaam", "raat", "kis", "kis-kis",
   "kaun", "kaunse", "sab", "sabka", "total", "kitna", "kitne", "udhaar", "udhar",
   "baaki", "baki", "hisaab", "hisab", "ledger", "list", "reminder", "ek", "aur",
-  "please", "plz", "bhaiya", "sahab",
+  "please", "plz", "bhaiya", "sahab", "who", "whom", "money", "due", "owes", "ne",
 ]);
 
 const ITEM_FILLERS = new Set([
-  "aur", "and", "ka", "ke", "ki", "ko", "mein", "me", "se", "hai", "hain", "tha",
+  "aur", "and", "of", "ka", "ke", "ki", "ko", "mein", "me", "se", "hai", "hain", "tha",
   "the", "ho", "gaya", "gayi", "gaye", "likho", "likh", "likhdo", "likh", "jodo",
   "jod", "chadhao", "chada", "kar", "karo", "do", "dedo", "de", "diya", "diye",
   "aaj", "kal", "abhi", "bhi", "please", "plz", "udhaar", "udhar", "khaate",
@@ -81,7 +93,9 @@ const ITEM_FILLERS = new Set([
   "rupee", "rupees", "rupya", "rupay", "paisa", "paise", "rs", "mangwana",
   "mangwani", "mangao", "mangwao", "order", "karna", "karni", "chahiye", "liye",
   "ke", "stock", "restock", "lo", "le", "dena", "dijiye", "kijiye", "raha", "rahi",
-  "rahe", "batao", "bata", "bhej", "bhejo",
+  "rahe", "batao", "bata", "bhej", "bhejo", "paid", "pay", "payment",
+  "owe", "owes", "bought", "buy", "took", "gave", "give", "add", "adds",
+  "settled", "received", "sent",
 ]);
 
 /** Verbs that make a following "do"/"de" grammatical rather than a number. */
@@ -124,16 +138,25 @@ export function normalizeName(value: string): string {
     .trim();
 }
 
-function filterNameTokens(tokens: string[]): string[] {
+/**
+ * Keeps name-like words. `strict` also drops verbs and filler particles;
+ * the possessive path retries without that when the whole name was a word
+ * like "Diya", which is both a common name and the verb "gave".
+ */
+function filterNameTokens(tokens: string[], strict = true): string[] {
   return tokens.filter(
     (t) =>
       t.length > 1 &&
       !NAME_STOPWORDS.has(t) &&
-      !ITEM_FILLERS.has(t) &&
+      // Number words ("paune", "das") are never a customer name.
+      !isNumberToken(t) &&
       !/^\d+$/.test(t) &&
       !has(` ${t} `, UNDO_WORDS) &&
       !has(` ${t} `, QUERY_WORDS) &&
-      !has(` ${t} `, RESTOCK_WORDS),
+      !has(` ${t} `, RESTOCK_WORDS) &&
+      (!strict ||
+        // "Sunita paid 250" must not turn the verb into part of the name.
+        (!ITEM_FILLERS.has(t) && !has(` ${t} `, ACTION_VERBS))),
   );
 }
 
@@ -146,8 +169,11 @@ function guessNameFromText(text: string): string | null {
   let match: RegExpExecArray | null;
   let best: string | null = null;
   while ((match = possessive.exec(haystack)) !== null) {
-    const tokens = filterNameTokens(match[1].split(/\s+/));
-    if (tokens.length > 0) best = tokens.slice(-3).join(" ");
+    const raw = match[1].split(/\s+/);
+    const tokens = filterNameTokens(raw);
+    // "Diya ko 100" names a customer, even though "diya" is also "gave".
+    const name = tokens.length > 0 ? tokens : filterNameTokens(raw, false);
+    if (name.length > 0) best = name.slice(-3).join(" ");
   }
   if (best) return best;
 
@@ -193,14 +219,25 @@ function extractItems(tokens: string[]): string[] {
     .map(titleCase);
 }
 
-function directionOf(padded: string): Direction {
-  return has(padded, SETTLE_WORDS) ? "jama" : "udhaar";
+function directionOf(padded: string, tokens: string[]): Direction {
+  // "50 udhaar diya" is a new debt, even though it ends in "diya".
+  if (has(padded, CREDIT_PHRASES)) return "udhaar";
+  if (has(padded, SETTLE_WORDS)) return "jama";
+  // "Ramesh ne 50 diya" / "Ramesh gave 50" is money received;
+  // "Ramesh ko 50 diya" is a new udhaar, so the bare verb is not enough.
+  const gave =
+    tokens.includes("ne") ||
+    tokens.includes("gave") ||
+    tokens.includes("give") ||
+    tokens.includes("sent");
+  if (gave && has(padded, GIVE_VERBS)) return "jama";
+  return "udhaar";
 }
 
 function parseLedger(text: string, customers: Customer[]): Command {
   const tokens = dropFillerParticles(tokenize(text));
   const padded = ` ${tokens.join(" ")} `;
-  const direction = directionOf(padded);
+  const direction = directionOf(padded, tokens);
 
   // ---- conversational repair: "200, nahi 250"
   let amountTokens = tokens;
@@ -294,16 +331,22 @@ function parseRestock(text: string): Command {
   const qty = chosen ? chosen.value : 1;
   const unit = chosen?.unit ?? "packet";
   const after = chosen ? tokens.slice(chosen.end) : tokens;
+  // "cheeni 2 kilo mangwana" puts the item before the quantity.
+  const before = chosen ? tokens.slice(0, chosen.start) : [];
 
-  const words: string[] = [];
-  for (const token of after) {
-    if (ITEM_FILLERS.has(token) || token in MEASURE_UNITS || isMoneyWord(token)) continue;
-    if (has(` ${token} `, RESTOCK_WORDS) || has(` ${token} `, ACTION_VERBS)) continue;
-    if (/^\d/.test(token)) continue;
-    words.push(token);
-  }
+  const itemWords = (source: string[]): string[] => {
+    const words: string[] = [];
+    for (const token of source) {
+      if (ITEM_FILLERS.has(token) || token in MEASURE_UNITS || isMoneyWord(token)) continue;
+      if (has(` ${token} `, RESTOCK_WORDS) || has(` ${token} `, ACTION_VERBS)) continue;
+      if (/^\d/.test(token) || isNumberToken(token)) continue;
+      words.push(token);
+    }
+    return words;
+  };
 
-  const name = titleCase(words.join(" ").trim()) || "Item";
+  const words = itemWords(after);
+  const name = titleCase((words.length > 0 ? words : itemWords(before)).join(" ").trim()) || "Item";
   return { type: "restock", name, qty, unit };
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,12 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bolokhata.app.R
-import com.bolokhata.app.data.LedgerStore
 
 @Composable
 fun BrandMark(size: Dp = 38.dp) {
@@ -71,6 +72,7 @@ fun ScreenHeader(
     title: String,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
+    backLabel: String = "Back",
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -81,7 +83,7 @@ fun ScreenHeader(
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backLabel)
             }
         } else {
             BrandMark()
@@ -199,7 +201,7 @@ fun SegmentedRow(
                     .weight(1f)
                     .clip(RoundedCornerShape(999.dp))
                     .background(background)
-                    .clickable { onSelect(index) }
+                    .selectable(selected = active, role = Role.RadioButton) { onSelect(index) }
                     .padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -293,5 +295,3 @@ fun SettingsRow(
     }
 }
 
-/** Kept out of the UI classes so tests and previews can format consistently. */
-fun store(): LedgerStore? = null

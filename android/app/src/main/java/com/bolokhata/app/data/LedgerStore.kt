@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.time.Instant
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.math.max
 
 class LedgerStore(context: Context) {
@@ -228,6 +229,8 @@ class LedgerStore(context: Context) {
 
     fun shutdown() {
         writer.shutdown()
+        // Let the last queued write land before the process can be torn down.
+        runCatching { writer.awaitTermination(2, TimeUnit.SECONDS) }
     }
 
     companion object {

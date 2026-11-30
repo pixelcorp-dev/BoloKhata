@@ -72,7 +72,8 @@ export function Composer({
           type="button"
           className={`talk ${listening ? "is-live" : ""}`}
           onClick={onTalk}
-          disabled={busy}
+          // Without a recognizer or recorder the button cannot work; the note below explains typing.
+          disabled={busy || !supported}
           aria-busy={busy}
           aria-label={listening ? t("composer.talkStop") : t("composer.talkStart")}
         >
@@ -139,12 +140,11 @@ export function Composer({
         </form>
       ) : null}
 
-      <div className="chips" role="list">
+      <div className="chips">
         {chips.map((chip) => (
           <button
             key={chip.label}
             type="button"
-            role="listitem"
             className="chip"
             onClick={() => onSubmitText(chip.text)}
           >

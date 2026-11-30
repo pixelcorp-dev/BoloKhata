@@ -35,6 +35,10 @@ class SpeechController(context: Context) {
     var listeningNow: Boolean = false
         private set
 
+    /** True while a reply is being spoken, so hands-free listening can wait. */
+    var speakingNow: Boolean = false
+        private set
+
     init {
         tts = TextToSpeech(appContext) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
@@ -51,6 +55,11 @@ class SpeechController(context: Context) {
                     doSpeak(queued, pendingLang ?: Lang.HINGLISH)
                 }
             } else {
+                // Without a working engine, leave tts null so later replies do not
+                // stay queued (which would keep hands-free listening paused).
+                ttsReady = false
+                runCatching { tts?.shutdown() }
+                tts = null
                 finishSpeech()
             }
         }
@@ -146,6 +155,9 @@ class SpeechController(context: Context) {
         pendingText = text
         pendingLang = lang
         pendingDone = onDone
+        // Also true while the engine is still initialising, so hands-free
+        // listening waits for the reply instead of cutting it off.
+        speakingNow = true
         if (ttsReady) {
             doSpeak(text, lang)
         } else if (tts == null) {
@@ -155,6 +167,7 @@ class SpeechController(context: Context) {
 
     private fun doSpeak(text: String, lang: Lang) {
         val engine = tts ?: return finishSpeech()
+        speakingNow = true
         val locale = Locale.forLanguageTag(if (lang == Lang.EN) "en-IN" else "hi-IN")
         val available = engine.isLanguageAvailable(locale)
         if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
@@ -175,6 +188,7 @@ class SpeechController(context: Context) {
     }
 
     private fun finishSpeech() {
+        speakingNow = false
         val done = pendingDone ?: return
         pendingDone = null
         pendingText = null
@@ -183,6 +197,7 @@ class SpeechController(context: Context) {
     }
 
     fun stopSpeaking() {
+        speakingNow = false
         pendingDone = null
         pendingText = null
         runCatching { tts?.stop() }
@@ -190,6 +205,7 @@ class SpeechController(context: Context) {
 
     fun shutdown() {
         stopSpeaking()
+        speakingNow = false
         listening = false
         listeningNow = false
         runCatching { recognizer?.cancel() }

@@ -131,13 +131,13 @@ export function Settings({ open, onClose, onLegal, onExport, onClear }: Props) {
             <h3>{t("settings.legal")}</h3>
             <div className="settings-legal">
               <button type="button" onClick={() => onLegal("privacy")}>
-                Privacy
+                {t("legal.privacy")}
               </button>
               <button type="button" onClick={() => onLegal("terms")}>
-                Terms
+                {t("legal.terms")}
               </button>
               <button type="button" onClick={() => onLegal("safety")}>
-                Data safety
+                {t("legal.safety")}
               </button>
             </div>
             <p className="settings-note">

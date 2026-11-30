@@ -66,6 +66,9 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
 
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const keepAlive = useRef(false);
+  // Set while BoloKhata is speaking: an ending recognizer must not restart and
+  // record the reply through the speaker.
+  const paused = useRef(false);
   const restartTimer = useRef<number | null>(null);
   const finalRef = useRef(onFinal);
   finalRef.current = onFinal;
@@ -87,7 +90,24 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
     streamRef.current = null;
   };
 
+  /** Drops an in-flight MediaRecorder when switching capture modes. */
+  const discardRecording = () => {
+    const recorder = recorderRef.current;
+    recorderRef.current = null;
+    chunksRef.current = [];
+    if (recorder && recorder.state !== "inactive") {
+      recorder.onstop = null;
+      try {
+        recorder.stop();
+      } catch {
+        // ignore
+      }
+    }
+    releaseStream();
+  };
+
   const begin = useCallback(() => {
+    paused.current = false;
     const Recognizer = getRecognizer();
     if (!Recognizer) {
       setError(t("speech.noRecognition"));
@@ -133,7 +153,7 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
     rec.onend = () => {
       setListening(false);
       setInterim("");
-      if (keepAlive.current) {
+      if (keepAlive.current && !paused.current) {
         clearTimer();
         restartTimer.current = window.setTimeout(() => {
           if (keepAlive.current) begin();
@@ -218,7 +238,10 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
 
   const start = useCallback(
     (handsFree = false) => {
+      paused.current = false;
       clearTimer();
+      // Never leave the mic recording while the other recognizer takes over.
+      discardRecording();
       sessionRef.current += 1;
       const session = sessionRef.current;
       keepAlive.current = handsFree;
@@ -254,6 +277,7 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
 
   const stop = useCallback(() => {
     keepAlive.current = false;
+    paused.current = false;
     clearTimer();
     const recorder = recorderRef.current;
     if (recorder && recorder.state !== "inactive") {
@@ -272,6 +296,7 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
 
   /** Temporarily pause the mic (used while BoloKhata speaks, to avoid echo). */
   const pause = useCallback(() => {
+    paused.current = true;
     clearTimer();
     try {
       recRef.current?.stop();
@@ -288,6 +313,7 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
   useEffect(() => {
     return () => {
       keepAlive.current = false;
+      paused.current = false;
       clearTimer();
       try {
         recRef.current?.abort();

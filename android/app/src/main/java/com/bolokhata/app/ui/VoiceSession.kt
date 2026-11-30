@@ -28,8 +28,21 @@ class VoiceSession(
     private val handler = Handler(Looper.getMainLooper())
     private var active = false
     private var langTag = "hi-IN"
-    private val restart = Runnable {
-        if (active && handsFree) begin()
+    private val restart = object : Runnable {
+        override fun run() {
+            if (!active || !handsFree) return
+            // Let the spoken confirmation finish before the mic reopens.
+            if (speech.speakingNow) {
+                handler.postDelayed(this, 600)
+            } else {
+                begin()
+            }
+        }
+    }
+
+    /** Updates the visible switch without starting or stopping the recognizer. */
+    fun syncHandsFree(on: Boolean) {
+        handsFree = on
     }
 
     fun showError(text: String?) {
@@ -57,7 +70,10 @@ class VoiceSession(
                 if (active) onText(text, handsFree)
             },
             onError = { code ->
-                if (active && code != "cancelled") error = message(code)
+                // During a normal hands-free silence the engine reports no_match;
+                // that is not an error the shopkeeper should see.
+                val quiet = handsFree && code == "no_match"
+                if (active && code != "cancelled" && !quiet) error = message(code)
             },
             onEnd = {
                 listening = false

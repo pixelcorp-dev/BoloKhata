@@ -1,6 +1,8 @@
 package com.bolokhata.app.ai
 
 import com.bolokhata.app.core.Command
+import com.bolokhata.app.core.findNumbers
+import com.bolokhata.app.core.tokenize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -18,6 +20,7 @@ import kotlinx.serialization.json.put
 import java.io.BufferedReader
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.abs
 
 class AiException(message: String) : Exception(message)
 
@@ -61,7 +64,21 @@ object AiAssist {
             AiProvider.GEMINI -> gemini(text, model, baseUrl, key)
             else -> openAiCompatible(text, model, baseUrl, key)
         }
-        readCommands(raw)
+        groundCommands(readCommands(raw), text)
+    }
+
+    /**
+     * A model must never invent money: every amount it returns has to appear in
+     * the sentence the shopkeeper actually said.
+     */
+    private fun groundCommands(commands: List<Command>, text: String): List<Command> {
+        val spokenAmounts = findNumbers(tokenize(text)).map { it.value }
+        return commands.filter { command ->
+            when (command) {
+                is Command.Log -> spokenAmounts.any { abs(it - command.amount) < 0.005 }
+                else -> true
+            }
+        }
     }
 
     suspend fun test(

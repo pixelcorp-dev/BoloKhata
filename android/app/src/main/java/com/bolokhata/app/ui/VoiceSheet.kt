@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -122,14 +123,18 @@ fun VoiceSheet(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            session.start(lang.speechTag, false)
+            session.start(lang.speechTag, session.handsFree)
         } else {
+            settings.setHandsFree(false)
+            session.syncHandsFree(false)
             session.showError(trRef.value.s("mic.permission"))
         }
     }
 
     LaunchedEffect(Unit) {
-        if (permissionGranted) session.start(lang.speechTag, false)
+        // Honour the saved hands-free preference instead of always starting in push-to-talk.
+        session.syncHandsFree(appState.handsFree)
+        if (permissionGranted) session.start(lang.speechTag, appState.handsFree)
     }
     DisposableEffect(Unit) {
         onDispose { session.stop() }
@@ -187,14 +192,13 @@ fun VoiceSheet(
                         checked = session.handsFree,
                         onCheckedChange = { on ->
                             settings.setHandsFree(on)
-                            if (on) {
-                                session.toggleHandsFree(true)
-                                if (!permissionGranted) {
-                                    session.suspendListening()
+                            when {
+                                !on -> session.toggleHandsFree(false)
+                                permissionGranted -> session.toggleHandsFree(true)
+                                else -> {
+                                    session.syncHandsFree(true)
                                     micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                 }
-                            } else {
-                                session.toggleHandsFree(false)
                             }
                         },
                     )
@@ -234,7 +238,7 @@ fun VoiceSheet(
                 controller.replies.forEach { exchange -> ReplyCard(exchange, tr, onOpenTab) }
             }
 
-            if (controller.lastUnparsed != null && appState.aiEnabled) {
+            if (controller.lastUnparsed != null && appState.aiEnabled && appState.hasKey) {
                 Spacer(Modifier.height(8.dp))
                 if (controller.aiBusy) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -283,8 +287,18 @@ fun VoiceSheet(
             MicButton(
                 listening = session.listening,
                 handsFree = session.handsFree,
+                tr = tr,
                 onTap = {
-                    if (session.listening) session.stop() else beginListening()
+                    if (session.listening) {
+                        if (session.handsFree) {
+                            session.toggleHandsFree(false)
+                            settings.setHandsFree(false)
+                        } else {
+                            session.stop()
+                        }
+                    } else {
+                        beginListening()
+                    }
                 },
             )
             Spacer(Modifier.height(6.dp))
@@ -366,7 +380,7 @@ fun VoiceSheet(
 }
 
 @Composable
-private fun MicButton(listening: Boolean, handsFree: Boolean, onTap: () -> Unit) {
+private fun MicButton(listening: Boolean, handsFree: Boolean, tr: Tr, onTap: () -> Unit) {
     val transition = rememberInfiniteTransition(label = "pulse")
     val scale by transition.animateFloat(
         initialValue = 1f,
@@ -393,12 +407,12 @@ private fun MicButton(listening: Boolean, handsFree: Boolean, onTap: () -> Unit)
                 .size(84.dp)
                 .clip(CircleShape)
                 .background(if (listening) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(onClick = onTap),
+                .clickable(role = Role.Button, onClick = onTap),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_mic),
-                contentDescription = if (listening) "stop" else "speak",
+                contentDescription = tr.s(if (listening) "composer.micStop" else "composer.micStart"),
                 tint = if (listening) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(38.dp),
             )

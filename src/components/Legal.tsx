@@ -54,7 +54,7 @@ export function Legal({ tab, onChange }: Props) {
               key={key}
               type="button"
               className={`legal-tab ${key === tab ? "is-active" : ""}`}
-              aria-selected={key === tab}
+              aria-pressed={key === tab}
               onClick={() => onChange(key)}
             >
               {docs[key].short}

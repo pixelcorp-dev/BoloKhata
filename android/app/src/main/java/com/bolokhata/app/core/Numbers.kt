@@ -51,6 +51,15 @@ private val FRACTIONS: Map<String, Double> = mapOf(
     "aadha" to 0.5, "adha" to 0.5, "aadhi" to 0.5,
 )
 
+/** How a fraction shifts a following whole number: "paune do" = 1.75. */
+private val FRACTION_DELTA: Map<String, Double> = mapOf(
+    "sawa" to 0.25, "sava" to 0.25, "sawaa" to 0.25,
+    "dedh" to 0.5, "derh" to 0.5, "dedhh" to 0.5,
+    "dhai" to 0.5, "dhaai" to 0.5, "dhaayi" to 0.5,
+    "paune" to -0.25, "pauna" to -0.25, "pone" to -0.25,
+    "aadha" to 0.5, "adha" to 0.5, "aadhi" to 0.5,
+)
+
 private val MULTIPLIERS: Map<String, Double> = mapOf(
     "sau" to 100.0, "so" to 100.0, "hazaar" to 1000.0, "hazar" to 1000.0,
     "hajaar" to 1000.0, "lakh" to 100000.0, "hundred" to 100.0, "thousand" to 1000.0,
@@ -141,15 +150,30 @@ fun findNumbers(tokens: List<String>): List<FoundNumber> {
         var pending = 0.0
         var sawAny = false
         while (i < tokens.size && isNumberToken(tokens[i])) {
-            val part = readNumberToken(tokens[i]) ?: break
+            val token = tokens[i]
+            val part = readNumberToken(token) ?: break
             sawAny = true
             if (part.isMultiplier) {
                 acc += (if (pending == 0.0) 1.0 else pending) * part.value
                 pending = 0.0
+                i += 1
+            } else if (FRACTION_DELTA.containsKey(token)) {
+                val nextToken = tokens.getOrNull(i + 1)
+                val nextPart = nextToken?.let { readNumberToken(it) }
+                if (nextPart != null && !nextPart.isMultiplier && nextToken != null &&
+                    !FRACTION_DELTA.containsKey(nextToken)
+                ) {
+                    // "paune do sau" = 175, not 275.
+                    pending += nextPart.value + FRACTION_DELTA.getValue(token)
+                    i += 2
+                } else {
+                    pending += part.value
+                    i += 1
+                }
             } else {
                 pending += part.value
+                i += 1
             }
-            i += 1
         }
         val value = acc + pending
         if (!sawAny || value <= 0) continue
