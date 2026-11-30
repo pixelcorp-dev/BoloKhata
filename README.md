@@ -1,6 +1,6 @@
 # Currently live in https://bolokhata-sigma.vercel.app (DEMO ONLY)
 # BoloKhata self hosting guide (Fully functional)
-# Android app not yet released
+# Android app Released 
 
 **Bolo, likh do.** A voice-first udhaar khaata (credit ledger) and restock assistant for
 neighbourhood kirana shopkeepers and street vendors. Speak Hinglish at the counter and the
