@@ -311,6 +311,7 @@ fun SettingsScreen(
                             settings.setBaseUrl(baseDraft)
                             if (keyDraft.isNotBlank()) {
                                 settings.setKey(keyDraft)
+                                settings.setAiEnabled(true)
                                 keyDraft = ""
                             }
                             testStatus = tr.s("settings.keySaved")

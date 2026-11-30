@@ -33,6 +33,10 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 **git-ignored**. Back both up: Android will only accept an update signed with the same key.
 `keystore.properties` contains the store/key passwords.
 
+Code minification (R8) is disabled in the release build type so the APK can be built on
+low-memory machines. Enable `isMinifyEnabled`/`isShrinkResources` in `app/build.gradle.kts` before
+a Play Store upload; the ProGuard rules for kotlinx.serialization are already in place.
+
 If those files are absent, `assembleRelease` falls back to the debug key so the build never breaks —
 that APK installs fine but cannot be updated on Play Store with a different key later.
 

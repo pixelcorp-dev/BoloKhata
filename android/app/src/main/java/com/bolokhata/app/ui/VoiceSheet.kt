@@ -93,6 +93,7 @@ fun VoiceSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val trRef = rememberUpdatedState(tr)
     val snapshot by store.snapshot.collectAsStateWithLifecycle()
+    val appState by settings.state.collectAsStateWithLifecycle()
 
     var draft by remember { mutableStateOf("") }
     val session = remember {
@@ -233,7 +234,7 @@ fun VoiceSheet(
                 controller.replies.forEach { exchange -> ReplyCard(exchange, tr, onOpenTab) }
             }
 
-            if (controller.lastUnparsed != null) {
+            if (controller.lastUnparsed != null && appState.aiEnabled) {
                 Spacer(Modifier.height(8.dp))
                 if (controller.aiBusy) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
