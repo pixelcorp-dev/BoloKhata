@@ -29,9 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Send
-import androidx.compose.material.icons.rounded.Whatsapp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -62,11 +60,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bolokhata.app.R
 import com.bolokhata.app.data.AppSettings
 import com.bolokhata.app.data.Intents
 import com.bolokhata.app.data.LedgerStore
@@ -123,7 +123,7 @@ fun VoiceSheet(
         if (granted) {
             session.start(lang.speechTag, false)
         } else {
-            session.setError(trRef.value.s("mic.permission"))
+            session.showError(trRef.value.s("mic.permission"))
         }
     }
 
@@ -396,7 +396,7 @@ private fun MicButton(listening: Boolean, handsFree: Boolean, onTap: () -> Unit)
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Rounded.Mic,
+                painter = painterResource(R.drawable.ic_mic),
                 contentDescription = if (listening) "stop" else "speak",
                 tint = if (listening) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(38.dp),
@@ -452,7 +452,11 @@ private fun ReplyCard(exchange: Exchange, tr: Tr, onOpenTab: (MainTab) -> Unit) 
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF1FA855)),
                 ) {
-                    Icon(Icons.Rounded.Whatsapp, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_whatsapp),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
                     Spacer(Modifier.width(6.dp))
                     Text(tr.s("reply.whatsappAction"), style = MaterialTheme.typography.labelMedium)
                 }

@@ -88,7 +88,12 @@ class BoloController(
                 return true
             }
             if (!hasActionVerb(text)) {
-                val names = tr.joinOr(waiting.candidates.map { it.toString() })
+                val names = tr.joinOr(
+                    when (waiting) {
+                        is PendingIntent.Customer -> waiting.candidates
+                        is PendingIntent.Amount -> waiting.candidates.map { formatQty(it) }
+                    },
+                )
                 val ask = if (waiting is PendingIntent.Customer) {
                     tr.s("reply.whichCustomer", "names" to names)
                 } else {

@@ -27,14 +27,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Phone
-import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Whatsapp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -63,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bolokhata.app.R
 import com.bolokhata.app.core.CustomerView
 import com.bolokhata.app.core.LedgerGraph
 import com.bolokhata.app.core.LedgerNode
@@ -162,7 +158,7 @@ fun MainScreen(
                     NavigationBarItem(
                         selected = tab == MainTab.LEDGER,
                         onClick = { tab = MainTab.LEDGER },
-                        icon = { Icon(Icons.Rounded.ReceiptLong, contentDescription = null) },
+                        icon = { Icon(painterResource(R.drawable.ic_receipt), contentDescription = null) },
                         label = { Text(tr.s("nav.ledger"), style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimary,
@@ -172,7 +168,7 @@ fun MainScreen(
                     NavigationBarItem(
                         selected = tab == MainTab.HISTORY,
                         onClick = { tab = MainTab.HISTORY },
-                        icon = { Icon(Icons.Rounded.History, contentDescription = null) },
+                        icon = { Icon(painterResource(R.drawable.ic_history), contentDescription = null) },
                         label = { Text(tr.s("nav.history"), style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimary,
@@ -182,7 +178,7 @@ fun MainScreen(
                     NavigationBarItem(
                         selected = tab == MainTab.RESTOCK,
                         onClick = { tab = MainTab.RESTOCK },
-                        icon = { Icon(Icons.Rounded.Inventory2, contentDescription = null) },
+                        icon = { Icon(painterResource(R.drawable.ic_inventory), contentDescription = null) },
                         label = {
                             val pending = graph.restock.count { !it.done }
                             Text(
@@ -205,7 +201,7 @@ fun MainScreen(
                     },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    icon = { Icon(Icons.Rounded.Mic, contentDescription = null) },
+                    icon = { Icon(painterResource(R.drawable.ic_mic), contentDescription = null) },
                     text = { Text(tr.s("action.speak"), fontWeight = FontWeight.SemiBold) },
                 )
             },
@@ -268,7 +264,7 @@ private fun LedgerTab(
         }
     }
     val pending = filtered.filter { it.balance > 0 }
-    val cleared = filtered.filter { it.balance == 0 }
+    val cleared = filtered.filter { it.balance == 0.0 }
     val ordered = pending + cleared
 
     LazyColumn(
@@ -561,7 +557,11 @@ private fun CustomerCard(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1FA855)),
                         ) {
-                            Icon(Icons.Rounded.Whatsapp, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(
+                                painter = painterResource(R.drawable.ic_whatsapp),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Spacer(Modifier.width(8.dp))
                             Text(tr.s("khaata.whatsapp"))
                         }

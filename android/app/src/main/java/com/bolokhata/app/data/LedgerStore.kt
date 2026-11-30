@@ -40,8 +40,7 @@ class LedgerStore(context: Context) {
     private fun loadGraph(): LedgerGraph {
         if (!file.exists()) return LedgerGraph()
         return runCatching {
-            val text = file.readText()
-            parseGraph(text)
+            parseGraph(file.readText()) ?: LedgerGraph()
         }.getOrElse {
             // Keep a copy instead of silently discarding a damaged ledger.
             runCatching {

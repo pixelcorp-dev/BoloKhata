@@ -37,11 +37,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bolokhata.app.R
 import com.bolokhata.app.data.AppSettings
 import com.bolokhata.app.data.ThemeMode
 import com.bolokhata.app.i18n.LANGUAGES
@@ -284,7 +286,7 @@ fun HeroArt(modifier: Modifier = Modifier) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Rounded.Mic,
+                        painter = painterResource(R.drawable.ic_mic),
                         contentDescription = null,
                         tint = colors.onPrimary,
                         modifier = Modifier.size(32.dp),

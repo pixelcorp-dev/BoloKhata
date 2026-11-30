@@ -32,7 +32,7 @@ class VoiceSession(
         if (active && handsFree) begin()
     }
 
-    fun setError(text: String?) {
+    fun showError(text: String?) {
         error = text
     }
 
