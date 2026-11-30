@@ -305,8 +305,8 @@ Still needed:
 Built by the BoloKhata team:
 
 | GitHub | |
-| --- | --- |
-| [priy7nshu](https://github.com/priy7nshu) | core app, voice flows |
+| -- | --- |
+| [priy7nshu](https://github.com/priy7nshu) | |
 | [audejanal-cyber](https://github.com/audejanal-cyber) | |
 | [Arna07Nandi](https://github.com/Arna07Nandi) | |
 
