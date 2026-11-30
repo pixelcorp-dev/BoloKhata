@@ -28,6 +28,7 @@ jobs:
             tag="${GITHUB_REF_NAME}"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ver=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "apk=android/releases/BoloKhata-${tag#v}.apk" >> "$GITHUB_OUTPUT"
 
       - name: Check APK exists
@@ -49,7 +50,7 @@ jobs:
           body: |
             Native Android build of BoloKhata (Hinglish voice-ledger for kirana shops).
 
-            **Install:** download `BoloKhata-${{ steps.ver.outputs.tag }}.apk` below and open it on the phone
+            **Install:** download `BoloKhata-${{ steps.ver.outputs.ver }}.apk` below and open it on the phone
             (allow "install unknown apps" for your file manager when prompted).
 
             - Android 8.0 (API 26) and newer, no Play Store needed
