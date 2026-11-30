@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Composer, type QuickChip } from "./components/Composer";
 import { ExchangeLog, type Exchange, type ExchangeAction, type Tone } from "./components/Exchange";
 import { Entries } from "./components/Entries";
+import { Intro } from "./components/Intro";
 import { Khaata } from "./components/Khaata";
 import { Legal } from "./components/Legal";
 import { Restock } from "./components/Restock";
@@ -90,6 +91,7 @@ function App() {
   const [onboarded, setOnboarded] = useState(readOnboarded);
   const [legal, setLegal] = useState<LegalTab | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [intro, setIntro] = useState(false);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState<PendingIntent | null>(null);
   const [remoteAsr, setRemoteAsr] = useState(false);
@@ -408,7 +410,15 @@ function App() {
   if (!onboarded) {
     return (
       <>
-        <Welcome onStart={startApp} onLegal={setLegal} />
+        {intro ? (
+          <Intro
+            onBack={() => setIntro(false)}
+            onStart={() => setIntro(false)}
+            onLegal={setLegal}
+          />
+        ) : (
+          <Welcome onStart={startApp} onIntro={() => setIntro(true)} onLegal={setLegal} />
+        )}
         <Legal tab={legal} onChange={setLegal} />
       </>
     );

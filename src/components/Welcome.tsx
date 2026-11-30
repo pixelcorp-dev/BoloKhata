@@ -5,10 +5,11 @@ import { setTheme, useTheme } from "../lib/settings";
 
 interface Props {
   onStart: () => void;
+  onIntro: () => void;
   onLegal: (tab: LegalTab) => void;
 }
 
-export function Welcome({ onStart, onLegal }: Props) {
+export function Welcome({ onStart, onIntro, onLegal }: Props) {
   const { lang, setLang } = useLang();
   const theme = useTheme();
   const [agreed, setAgreed] = useState(false);
@@ -83,6 +84,9 @@ export function Welcome({ onStart, onLegal }: Props) {
           {t("welcome.h1c")}
         </h1>
         <p>{t("welcome.body")}</p>
+        <button type="button" className="welcome-more" onClick={onIntro}>
+          {t("welcome.howItWorks")} <span aria-hidden="true">→</span>
+        </button>
       </div>
 
       <HeroIllustration />

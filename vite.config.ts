@@ -5,6 +5,7 @@ import { bolokhataApi } from "./server/viteApiPlugin";
 const ALLOWED_HOSTS = [
   "affects-questionnaire-sacramento-muze.trycloudflare.com",
   "headers-ground-current-correspondence.trycloudflare.com",
+  "dsc-reseller-vehicles-bonds.trycloudflare.com",
   ".trycloudflare.com",
 ];
 
