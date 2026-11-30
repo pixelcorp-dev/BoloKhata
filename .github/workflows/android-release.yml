@@ -1,0 +1,62 @@
+name: Android Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag="${{ inputs.tag }}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "apk=android/releases/BoloKhata-${tag#v}.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Check APK exists
+        id: apk
+        run: |
+          set -euo pipefail
+          apk="${{ steps.ver.outputs.apk }}"
+          if [ ! -f "$apk" ]; then
+            echo "::error::Missing $apk — build it and commit it under android/releases/ first."
+            ls -l android/releases 2>/dev/null || true
+            exit 1
+          fi
+          ls -lh "$apk"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: BoloKhata ${{ steps.ver.outputs.tag }}
+          body: |
+            Native Android build of BoloKhata (Hinglish voice-ledger for kirana shops).
+
+            **Install:** download `BoloKhata-${{ steps.ver.outputs.tag }}.apk` below and open it on the phone
+            (allow "install unknown apps" for your file manager when prompted).
+
+            - Android 8.0 (API 26) and newer, no Play Store needed
+            - Works offline with the built-in Hinglish parser; AI keys are optional
+            - Signed with the project release key, so updates install over the previous version
+            - Package: `com.bolokhata.app`
+
+            SHA-256: `63118ae6378d78f5ecbe3c850513aa283325ff96ef71a8af4837d84b05573352` (signing certificate)
+          files: ${{ steps.ver.outputs.apk }}
+          fail_on_unmatched_files: true
