@@ -14,33 +14,51 @@ private val ACTION_VERBS = listOf(
     "settle", "la do", "laana", "lagao", "udhaar", "udhar",
     "owe", "owes", "bought", "buy", "took", "gave", "give", "add",
     "diya", "diye", "liya", "liye", "bheja", "bheje", "sent",
+    "लिखो", "लिख", "जोड़ो", "जोड़", "जमा", "हटाओ", "हटा", "कितना", "कितने",
+    "हिसाब", "बाकी", "उधार", "दिया", "दिए", "दिये", "लिया", "लिए", "भेजा",
+    "भेजे", "मंगवाना", "मंगाओ", "करो", "कर", "काटो", "चढ़ाओ", "बताओ",
+    "पूछो", "ऑर्डर", "रेस्टॉक", "स्टॉक", "दो", "दे",
 )
 
-private val UNDO_WORDS = listOf("hatao", "hata", "hata do", "hata de", "undo", "rollback", "wapas karo")
+private val UNDO_WORDS = listOf(
+    "hatao", "hata", "hata do", "hata de", "undo", "rollback", "wapas karo",
+    "हटाओ", "हटा", "हटा दो", "वापस करो", "अंडू",
+)
 private val QUERY_WORDS = listOf(
     "kis kis", "kis-kis", "kaun kaun", "kaun baaki", "kaun baqi", "kaun baki",
     "baaki kaun", "baki kaun", "kitna baaki", "kitne baaki",
     "kitna baki", "kitne baki", "who owes", "hisaab", "hisab", "ledger",
     "list bhej", "reminder", "khaata batao", "baaki batao",
+    "कौन बाकी", "किस किस", "कितना बाकी", "बाकी बताओ", "हिसाब", "किसका उधार",
+    "सबका", "खाता बताओ",
 )
 private val RESTOCK_WORDS = listOf(
     "mangwana", "mangwani", "mangwao", "mangwa", "mangao", "manga do",
     "order", "restock", "stock", "laana", "la do", "kal ke liye",
+    "मंगवाना", "मंगवानी", "मंगाओ", "मंगवा", "ऑर्डर", "रेस्टॉक", "स्टॉक",
+    "कल के लिए",
 )
 private val SETTLE_WORDS = listOf(
     "jama", "jamaa", "jama kar", "jama karo", "jama kar do", "paid", "clear",
     "bhugtan", "chuka", "chukaya", "settle", "de diya", "de diye", "wapas kar",
     "paisa diya", "paisa de diya",
+    "जमा", "जमा कर", "जमा करो", "मिला", "मिले", "चुका", "चुकाया", "भुगतान",
+    "क्लियर",
 )
 /** "… diya" / "… gave" with an agent ("ne") means money received. */
-private val GIVE_VERBS = listOf("diya", "diye", "bheja", "bheje", "gave", "give", "sent")
+private val GIVE_VERBS = listOf(
+    "diya", "diye", "bheja", "bheje", "gave", "give", "sent",
+    "दिया", "दिए", "दिये", "भेजा", "भेजे",
+)
 /** Explicit credit wording, where a give-verb is still a new udhaar. */
 private val CREDIT_PHRASES = listOf(
     "udhaar diya", "udhar diya", "credit diya", "udhaar de diya", "udhar de diya",
     "gave udhaar", "gave credit", "give udhaar", "give credit", "on credit",
+    "उधार दिया", "उधार दिए", "उधार दिये", "उधार पर", "क्रेडिट पर",
 )
 private val REPAIR_CUES = listOf(
     "nahi", "nahin", "nai", "matlab", "sorry", "galat", "arre nahi", "actually",
+    "नहीं", "मतलब", "गलती", "सॉरी",
 )
 
 private val NAME_STOPWORDS = setOf(
@@ -48,6 +66,9 @@ private val NAME_STOPWORDS = setOf(
     "kaun", "kaunse", "sab", "sabka", "total", "kitna", "kitne", "udhaar", "udhar",
     "baaki", "baki", "hisaab", "hisab", "ledger", "list", "reminder", "ek", "aur",
     "please", "plz", "bhaiya", "sahab", "who", "whom", "money", "due", "owes", "ne",
+    "कौन", "किस", "किसका", "सब", "सबका", "कुल", "कितना", "कितने", "आज", "कल",
+    "अभी", "उधार", "जमा", "बाकी", "हिसाब", "खाता", "लिस्ट", "पैसा", "पैसे",
+    "और", "ने",
 )
 
 private val ITEM_FILLERS = setOf(
@@ -63,6 +84,13 @@ private val ITEM_FILLERS = setOf(
     "rahe", "batao", "bata", "bhej", "bhejo", "paid", "pay", "payment",
     "owe", "owes", "bought", "buy", "took", "gave", "give", "add", "adds",
     "settled", "received", "sent",
+    "को", "का", "के", "की", "में", "मे", "से", "ने", "है", "हैं", "था", "थी",
+    "थे", "और", "भी", "तो", "पर", "उधार", "जमा", "खाते", "खाता", "रुपये",
+    "रुपया", "रुपए", "पैसा", "पैसे", "लिखो", "लिख", "कर", "करो", "दिया",
+    "दिए", "दिये", "लिया", "लिए", "आज", "कल", "अभी", "बहुत", "सिर्फ",
+    "जल्दी", "वापस", "वाला", "वाली", "बाकी", "कुल", "मंगवाना", "मंगाओ",
+    "ऑर्डर", "किए", "किया", "किये", "गया", "गई", "गए", "हुआ", "हुई",
+    "हुए", "करना", "करने", "करके", "बोलो", "बोल", "सुनो",
 )
 
 /** Verbs that make a following "do"/"de" grammatical rather than a number. */
@@ -91,7 +119,8 @@ private fun titleCase(value: String): String =
 
 fun normalizeName(value: String): String =
     value.lowercase()
-        .replace(Regex("[^\\p{L}\\s]"), " ")
+        // Keep combining marks so Devanagari names stay intact.
+        .replace(Regex("[^\\p{L}\\p{M}\\s]"), " ")
         .replace(Regex("\\s+"), " ")
         .trim()
 
@@ -115,10 +144,12 @@ private fun filterNameTokens(tokens: List<String>, strict: Boolean = true): List
                     !ITEM_FILLERS.contains(t) && !has(" $t ", ACTION_VERBS)))
     }
 
+// Any script, so "रमेश को 140" names the same customer as "Ramesh ko 140".
 private val POSSESSIVE = Regex(
-    "\\b([a-z]+(?:\\s+[a-z]+){0,2})\\s+(?:ke\\s+khaate|ke\\s+khate|ke\\s+khaata|ke\\s+khata|" +
+    "(?:^|\\s)([\\p{L}\\p{M}]+(?:\\s+[\\p{L}\\p{M}]+){0,2})\\s+(?:ke\\s+khaate|ke\\s+khate|ke\\s+khaata|ke\\s+khata|" +
         "ka\\s+khaata|ka\\s+khaate|ka\\s+hisaab|ke\\s+hisaab|ka\\s+hisab|ke\\s+hisab|" +
-        "ka\\s+baaki|ka|ke|ki|ko)\\b",
+        "ka\\s+baaki|ka|ke|ki|ko|के\\s+खाते|के\\s+खाता|का\\s+खाता|का\\s+हिसाब|के\\s+हिसाब|का\\s+बाकी" +
+        "|को|के|का|की|में)(?=\\s|$)",
 )
 
 /** Pulls the customer name out of "Ramesh Sharma ke khaate mein …". */
@@ -183,6 +214,7 @@ private fun directionOf(padded: String, tokens: List<String>): String {
     // "Ramesh ko 50 diya" is a new udhaar, so the bare verb is not enough.
     val gave =
         tokens.contains("ne") ||
+            tokens.contains("ने") ||
             tokens.contains("gave") ||
             tokens.contains("give") ||
             tokens.contains("sent")
@@ -215,9 +247,16 @@ private fun parseLedger(text: String, customers: List<CustomerNode>, tr: Tr): Co
         return Command.Ignored(tr.s("parse.noAmount"))
     }
 
+    val guess = guessNameFromText(text)
+    val guessTokens = (guess ?: "").split(" ").filter { it.isNotEmpty() }.toSet()
+    // Don't repeat the customer's name as a billed item when the amount came first
+    // ("250 rupaye Ramesh ko udhaar").
+    fun itemsAfter(end: Int): List<String> =
+        extractItems(amountTokens.drop(end).filter { !guessTokens.contains(it) })
+
     val uniqueValues = pool.map { it.value }.distinct()
     if (uniqueValues.size > 1) {
-        val name = guessNameFromText(text)
+        val name = guess
             ?: return Command.Ignored(tr.s("parse.nameFirst"))
         val canonical = matchCustomers(name, customers).firstOrNull()?.name ?: titleCase(name)
         return Command.Clarify(
@@ -225,16 +264,16 @@ private fun parseLedger(text: String, customers: List<CustomerNode>, tr: Tr): Co
             pending = PendingIntent.Amount(
                 direction = direction,
                 customerName = canonical,
-                items = extractItems(amountTokens.drop(pool[0].end)),
+                items = itemsAfter(pool[0].end),
                 candidates = uniqueValues.take(4),
             ),
         )
     }
 
     val chosen = pool[0]
-    val items = extractItems(amountTokens.drop(chosen.end))
+    val items = itemsAfter(chosen.end)
 
-    val guess = guessNameFromText(text) ?: return Command.Ignored(tr.s("parse.whose"))
+    if (guess == null) return Command.Ignored(tr.s("parse.whose"))
     val matches = matchCustomers(guess, customers)
     if (matches.size > 1) {
         return Command.Clarify(

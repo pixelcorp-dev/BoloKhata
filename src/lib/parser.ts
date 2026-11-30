@@ -47,33 +47,51 @@ const ACTION_VERBS = [
   "settle", "la do", "laana", "lagao", "udhaar", "udhar",
   "owe", "owes", "bought", "buy", "took", "gave", "give", "add",
   "diya", "diye", "liya", "liye", "bheja", "bheje", "sent",
+  "लिखो", "लिख", "जोड़ो", "जोड़", "जमा", "हटाओ", "हटा", "कितना", "कितने",
+  "हिसाब", "बाकी", "उधार", "दिया", "दिए", "दिये", "लिया", "लिए", "भेजा",
+  "भेजे", "मंगवाना", "मंगाओ", "करो", "कर", "काटो", "चढ़ाओ", "बताओ",
+  "पूछो", "ऑर्डर", "रेस्टॉक", "स्टॉक", "दो", "दे",
 ];
 
-const UNDO_WORDS = ["hatao", "hata", "hata do", "hata de", "undo", "rollback", "wapas karo"];
+const UNDO_WORDS = [
+  "hatao", "hata", "hata do", "hata de", "undo", "rollback", "wapas karo",
+  "हटाओ", "हटा", "हटा दो", "वापस करो", "अंडू",
+];
 const QUERY_WORDS = [
   "kis kis", "kis-kis", "kaun kaun", "kaun baaki", "kaun baqi", "kaun baki",
   "baaki kaun", "baki kaun", "kitna baaki", "kitne baaki",
   "kitna baki", "kitne baki", "who owes", "hisaab", "hisab", "ledger",
   "list bhej", "reminder", "khaata batao", "baaki batao",
+  "कौन बाकी", "किस किस", "कितना बाकी", "बाकी बताओ", "हिसाब", "किसका उधार",
+  "सबका", "खाता बताओ",
 ];
 const RESTOCK_WORDS = [
   "mangwana", "mangwani", "mangwao", "mangwa", "mangao", "manga do",
   "order", "restock", "stock", "laana", "la do", "kal ke liye",
+  "मंगवाना", "मंगवानी", "मंगाओ", "मंगवा", "ऑर्डर", "रेस्टॉक", "स्टॉक",
+  "कल के लिए",
 ];
 const SETTLE_WORDS = [
   "jama", "jamaa", "jama kar", "jama karo", "jama kar do", "paid", "clear",
   "bhugtan", "chuka", "chukaya", "settle", "de diya", "de diye", "wapas kar",
   "paisa diya", "paisa de diya",
+  "जमा", "जमा कर", "जमा करो", "मिला", "मिले", "चुका", "चुकाया", "भुगतान",
+  "क्लियर",
 ];
 /** "… diya" / "… gave" with an agent ("ne") means money received. */
-const GIVE_VERBS = ["diya", "diye", "bheja", "bheje", "gave", "give", "sent"];
+const GIVE_VERBS = [
+  "diya", "diye", "bheja", "bheje", "gave", "give", "sent",
+  "दिया", "दिए", "दिये", "भेजा", "भेजे",
+];
 /** Explicit credit wording, where a give-verb is still a new udhaar. */
 const CREDIT_PHRASES = [
   "udhaar diya", "udhar diya", "credit diya", "udhaar de diya", "udhar de diya",
   "gave udhaar", "gave credit", "give udhaar", "give credit", "on credit",
+  "उधार दिया", "उधार दिए", "उधार दिये", "उधार पर", "क्रेडिट पर",
 ];
 const REPAIR_CUES = [
   "nahi", "nahin", "nai", "matlab", "sorry", "galat", "arre nahi", "actually",
+  "नहीं", "मतलब", "गलती", "सॉरी",
 ];
 
 const NAME_STOPWORDS = new Set([
@@ -81,6 +99,9 @@ const NAME_STOPWORDS = new Set([
   "kaun", "kaunse", "sab", "sabka", "total", "kitna", "kitne", "udhaar", "udhar",
   "baaki", "baki", "hisaab", "hisab", "ledger", "list", "reminder", "ek", "aur",
   "please", "plz", "bhaiya", "sahab", "who", "whom", "money", "due", "owes", "ne",
+  "कौन", "किस", "किसका", "सब", "सबका", "कुल", "कितना", "कितने", "आज", "कल",
+  "अभी", "उधार", "जमा", "बाकी", "हिसाब", "खाता", "लिस्ट", "पैसा", "पैसे",
+  "और", "ने",
 ]);
 
 const ITEM_FILLERS = new Set([
@@ -96,6 +117,13 @@ const ITEM_FILLERS = new Set([
   "rahe", "batao", "bata", "bhej", "bhejo", "paid", "pay", "payment",
   "owe", "owes", "bought", "buy", "took", "gave", "give", "add", "adds",
   "settled", "received", "sent",
+  "को", "का", "के", "की", "में", "मे", "से", "ने", "है", "हैं", "था", "थी",
+  "थे", "और", "भी", "तो", "पर", "उधार", "जमा", "खाते", "खाता", "रुपये",
+  "रुपया", "रुपए", "पैसा", "पैसे", "लिखो", "लिख", "कर", "करो", "दिया",
+  "दिए", "दिये", "लिया", "लिए", "आज", "कल", "अभी", "बहुत", "सिर्फ",
+  "जल्दी", "वापस", "वाला", "वाली", "बाकी", "कुल", "मंगवाना", "मंगाओ",
+  "ऑर्डर", "किए", "किया", "किये", "गया", "गई", "गए", "हुआ", "हुई",
+  "हुए", "करना", "करने", "करके", "बोलो", "बोल", "सुनो",
 ]);
 
 /** Verbs that make a following "do"/"de" grammatical rather than a number. */
@@ -133,7 +161,8 @@ function titleCase(value: string): string {
 export function normalizeName(value: string): string {
   return value
     .toLowerCase()
-    .replace(/[^\p{L}\s]/gu, " ")
+    // Keep combining marks so Devanagari names stay intact.
+    .replace(/[^\p{L}\p{M}\s]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -162,8 +191,9 @@ function filterNameTokens(tokens: string[], strict = true): string[] {
 
 /** Pulls the customer name out of "Ramesh Sharma ke khaate mein …". */
 function guessNameFromText(text: string): string | null {
+  // Any script, so "रमेश को 140" names the same customer as "Ramesh ko 140".
   const possessive =
-    /\b([a-z]+(?:\s+[a-z]+){0,2})\s+(?:ke\s+khaate|ke\s+khate|ke\s+khaata|ke\s+khata|ka\s+khaata|ka\s+khaate|ka\s+hisaab|ke\s+hisaab|ka\s+hisab|ke\s+hisab|ka\s+baaki|ka|ke|ki|ko)\b/g;
+    /(?:^|\s)([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})\s+(?:ke\s+khaate|ke\s+khate|ke\s+khaata|ke\s+khata|ka\s+khaata|ka\s+khaate|ka\s+hisaab|ke\s+hisaab|ka\s+hisab|ke\s+hisab|ka\s+baaki|ka|ke|ki|ko|के\s+खाते|के\s+खाता|का\s+खाता|का\s+हिसाब|के\s+हिसाब|का\s+बाकी|को|के|का|की|में)(?=\s|$)/gu;
   // Speech often keeps the capital letter on a name; the pattern is lowercase.
   const haystack = text.toLowerCase();
   let match: RegExpExecArray | null;
@@ -227,6 +257,7 @@ function directionOf(padded: string, tokens: string[]): Direction {
   // "Ramesh ko 50 diya" is a new udhaar, so the bare verb is not enough.
   const gave =
     tokens.includes("ne") ||
+    tokens.includes("ने") ||
     tokens.includes("gave") ||
     tokens.includes("give") ||
     tokens.includes("sent");
@@ -238,6 +269,12 @@ function parseLedger(text: string, customers: Customer[]): Command {
   const tokens = dropFillerParticles(tokenize(text));
   const padded = ` ${tokens.join(" ")} `;
   const direction = directionOf(padded, tokens);
+  const guess = guessNameFromText(text);
+  const guessTokens = new Set((guess ?? "").split(" ").filter(Boolean));
+  // Don't repeat the customer's name as a billed item when the amount came first
+  // ("250 rupaye Ramesh ko udhaar").
+  const itemsAfter = (end: number) =>
+    extractItems(amountTokens.slice(end).filter((tk) => !guessTokens.has(tk)));
 
   // ---- conversational repair: "200, nahi 250"
   let amountTokens = tokens;
@@ -266,7 +303,7 @@ function parseLedger(text: string, customers: Customer[]): Command {
 
   const uniqueValues = Array.from(new Set(pool.map((n) => n.value)));
   if (uniqueValues.length > 1) {
-    const name = guessNameFromText(text);
+    const name = guess;
     if (!name) {
       return {
         type: "ignored",
@@ -281,16 +318,15 @@ function parseLedger(text: string, customers: Customer[]): Command {
         kind: "amount",
         direction,
         customerName: canonical,
-        items: extractItems(amountTokens.slice(pool[0].end)),
+        items: itemsAfter(pool[0].end),
         candidates: uniqueValues.slice(0, 4),
       },
     };
   }
 
   const chosen = pool[0];
-  const items = extractItems(amountTokens.slice(chosen.end));
+  const items = itemsAfter(chosen.end);
 
-  const guess = guessNameFromText(text);
   if (!guess) {
     return {
       type: "ignored",

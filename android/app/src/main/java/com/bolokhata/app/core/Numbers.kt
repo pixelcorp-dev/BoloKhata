@@ -32,8 +32,15 @@ private val NUMBER_WORDS: Map<String, Double> = mapOf(
     "chalees" to 40.0, "chaleesh" to 40.0, "paintalis" to 45.0, "pachas" to 50.0,
     "pachaas" to 50.0, "pachhas" to 50.0, "saath" to 60.0, "saathh" to 60.0,
     "sattar" to 70.0, "assi" to 80.0, "asi" to 80.0, "nabbe" to 90.0,
-    "navve" to 90.0, "sau" to 100.0, "so" to 100.0, "hazaar" to 1000.0,
-    "hazar" to 1000.0, "hajaar" to 1000.0,
+    "navve" to 90.0,     "sau" to 100.0, "so" to 100.0, "hazaar" to 1000.0, "hazar" to 1000.0,
+    "hajaar" to 1000.0,
+    // Devanagari, so a Hindi keyboard works without switching to Hinglish.
+    "एक" to 1.0, "दो" to 2.0, "तीन" to 3.0, "चार" to 4.0, "पांच" to 5.0,
+    "पाँच" to 5.0, "छह" to 6.0, "सात" to 7.0, "आठ" to 8.0, "नौ" to 9.0,
+    "दस" to 10.0, "बारह" to 12.0, "तेरह" to 13.0, "पंद्रह" to 15.0,
+    "बीस" to 20.0, "तीस" to 30.0, "चालीस" to 40.0, "पचास" to 50.0,
+    "साठ" to 60.0, "सत्तर" to 70.0, "अस्सी" to 80.0, "नब्बे" to 90.0,
+    "सौ" to 100.0, "हजार" to 1000.0, "हज़र" to 1000.0, "लाख" to 100000.0,
     "one" to 1.0, "two" to 2.0, "three" to 3.0, "four" to 4.0, "five" to 5.0,
     "six" to 6.0, "seven" to 7.0, "eight" to 8.0, "nine" to 9.0, "ten" to 10.0,
     "eleven" to 11.0, "twelve" to 12.0, "thirteen" to 13.0, "fourteen" to 14.0,
@@ -49,6 +56,7 @@ private val FRACTIONS: Map<String, Double> = mapOf(
     "dhai" to 2.5, "dhaai" to 2.5, "dhaayi" to 2.5,
     "paune" to 0.75, "pauna" to 0.75, "pone" to 0.75,
     "aadha" to 0.5, "adha" to 0.5, "aadhi" to 0.5,
+    "सवा" to 1.25, "डेढ़" to 1.5, "ढाई" to 2.5, "पौने" to 0.75, "आधा" to 0.5,
 )
 
 /** How a fraction shifts a following whole number: "paune do" = 1.75. */
@@ -58,11 +66,13 @@ private val FRACTION_DELTA: Map<String, Double> = mapOf(
     "dhai" to 0.5, "dhaai" to 0.5, "dhaayi" to 0.5,
     "paune" to -0.25, "pauna" to -0.25, "pone" to -0.25,
     "aadha" to 0.5, "adha" to 0.5, "aadhi" to 0.5,
+    "सवा" to 0.25, "डेढ़" to 0.5, "ढाई" to 0.5, "पौने" to -0.25, "आधा" to 0.5,
 )
 
 private val MULTIPLIERS: Map<String, Double> = mapOf(
     "sau" to 100.0, "so" to 100.0, "hazaar" to 1000.0, "hazar" to 1000.0,
     "hajaar" to 1000.0, "lakh" to 100000.0, "hundred" to 100.0, "thousand" to 1000.0,
+    "सौ" to 100.0, "हजार" to 1000.0, "हज़र" to 1000.0, "लाख" to 100000.0,
 )
 
 val MEASURE_UNITS: Map<String, String> = mapOf(
@@ -79,11 +89,15 @@ val MEASURE_UNITS: Map<String, String> = mapOf(
     "botal" to "bottle", "botalen" to "bottle", "box" to "box", "boxes" to "box",
     "bag" to "bag", "bags" to "bag", "tin" to "tin", "tins" to "tin",
     "jar" to "jar", "jars" to "jar", "sack" to "bori", "sacks" to "bori",
+    "किलो" to "kilo", "किलोग्राम" to "kilo", "ग्राम" to "gram", "लीटर" to "litre",
+    "पेटी" to "peti", "पेटियां" to "peti", "पैकेट" to "packet", "दर्जन" to "darjan",
+    "बोरी" to "bori", "बोतल" to "bottle", "डिब्बा" to "dabba", "पीस" to "piece",
 )
 
 private val MONEY_WORDS = setOf(
     "rupaye", "rupaya", "rupee", "rupees", "rupya", "rupay", "rupiya",
     "rs", "rps", "paisa", "paise",
+    "रुपये", "रुपया", "रुपए", "रुपय", "पैसे", "पैसा",
 )
 
 fun round2(value: Double): Double = (value * 100.0).roundToLong() / 100.0
@@ -92,7 +106,9 @@ fun normalizeText(raw: String): String {
     val lowered = raw.lowercase().map { DIGITS[it] ?: it }.joinToString("")
     return lowered
         .replace("₹", " rupaye ")
-        .replace(Regex("[^\\p{L}\\p{N}\\s.,?]"), " ")
+        // Keep \p{M}: Devanagari vowel signs (matras) are combining marks, and
+        // stripping them turns "रमेश" into "रमश".
+        .replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s.,?]"), " ")
         .replace(Regex("(\\d),(\\d)"), "$1$2")
         .replace(Regex("\\s+"), " ")
         .trim()

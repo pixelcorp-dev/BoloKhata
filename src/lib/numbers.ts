@@ -25,6 +25,11 @@ const NUMBER_WORDS: Record<string, number> = {
   chalees: 40, chaleesh: 40, paintalis: 45, pachas: 50, pachaas: 50, pachhas: 50,
   saath: 60, saathh: 60, sattar: 70, assi: 80, asi: 80, nabbe: 90, navve: 90,
   sau: 100, so: 100, hazaar: 1000, hazar: 1000, hajaar: 1000,
+  // Devanagari, so a Hindi keyboard works without switching to Hinglish.
+  "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "सात": 7,
+  "आठ": 8, "नौ": 9, "दस": 10, "बारह": 12, "तेरह": 13, "पंद्रह": 15, "बीस": 20,
+  "तीस": 30, "चालीस": 40, "पचास": 50, "साठ": 60, "सत्तर": 70, "अस्सी": 80,
+  "नब्बे": 90, "सौ": 100, "हजार": 1000, "हज़ार": 1000, "लाख": 100000,
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
   nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14,
   fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
@@ -38,6 +43,7 @@ const FRACTIONS: Record<string, number> = {
   dhai: 2.5, dhaai: 2.5, dhaayi: 2.5,
   paune: 0.75, pauna: 0.75, pone: 0.75,
   aadha: 0.5, adha: 0.5, aadhi: 0.5,
+  "सवा": 1.25, "डेढ़": 1.5, "ढाई": 2.5, "पौने": 0.75, "आधा": 0.5,
 };
 
 /** How a fraction shifts a following whole number: "paune do" = 1.75. */
@@ -47,12 +53,14 @@ const FRACTION_DELTA: Record<string, number> = {
   dhai: 0.5, dhaai: 0.5, dhaayi: 0.5,
   paune: -0.25, pauna: -0.25, pone: -0.25,
   aadha: 0.5, adha: 0.5, aadhi: 0.5,
+  "सवा": 0.25, "डेढ़": 0.5, "ढाई": 0.5, "पौने": -0.25, "आधा": 0.5,
 };
 
 /** Words that scale the preceding number ("do sau" = 200). */
 const MULTIPLIERS: Record<string, number> = {
   sau: 100, so: 100, hazaar: 1000, hazar: 1000, hajaar: 1000, lakh: 100000,
   hundred: 100, thousand: 1000,
+  "सौ": 100, "हजार": 1000, "हज़ार": 1000, "लाख": 100000,
 };
 
 /** Retail package / weight units a shopkeeper actually speaks. */
@@ -69,11 +77,15 @@ export const MEASURE_UNITS: Record<string, string> = {
   botal: "bottle", botalen: "bottle",
   box: "box", boxes: "box", bag: "bag", bags: "bag", tin: "tin", tins: "tin",
   jar: "jar", jars: "jar", sack: "bori", sacks: "bori",
+  "किलो": "kilo", "किलोग्राम": "kilo", "ग्राम": "gram", "लीटर": "litre",
+  "पेटी": "peti", "पेटियां": "peti", "पैकेट": "packet", "दर्जन": "darjan",
+  "बोरी": "bori", "बोतल": "bottle", "डिब्बा": "dabba", "पीस": "piece",
 };
 
 const MONEY_WORDS = new Set([
   "rupaye", "rupaya", "rupee", "rupees", "rupya", "rupay", "rupiya", "rs", "rps",
   "paisa", "paise",
+  "रुपये", "रुपया", "रुपए", "रुपय", "पैसे", "पैसा",
 ]);
 
 export function normalizeText(raw: string): string {
@@ -81,7 +93,9 @@ export function normalizeText(raw: string): string {
     .toLowerCase()
     .replace(/[०-९০-৯]/g, (d) => DIGITS[d] ?? d)
     .replace(/[₹]/g, " rupaye ")
-    .replace(/[^\p{L}\p{N}\s.,?]/gu, " ")
+    // Keep \p{M}: Devanagari vowel signs (matras) are combining marks, and
+    // stripping them turns "रमेश" into "रमश".
+    .replace(/[^\p{L}\p{M}\p{N}\s.,?]/gu, " ")
     // "1,250", "12,34,567" and "1,00,000" are one number, not a list.
     .replace(/(\d),(?=\d)/g, "$1")
     .replace(/\s+/g, " ")
