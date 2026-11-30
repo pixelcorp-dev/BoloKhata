@@ -306,9 +306,11 @@ Built by the BoloKhata team:
 
 | GitHub | |
 | -- | --- |
-| [priy7nshu](https://github.com/priy7nshu) | |
-| [audejanal-cyber](https://github.com/audejanal-cyber) | |
-| [Arna07Nandi](https://github.com/Arna07Nandi) | |
+| [Lakhshin CP](https://github.com/pixelcorp-dev) |
+| [Priyanshu](https://github.com/priy7nshu) |
+| [Prabeen Mallick](https://github.com/audejanal-cyber) |
+| [Arna Nandi](https://github.com/Arna07Nandi) |
+| [Shibendu](https://github.com/Shibendu-Bhowmik) |
 
 Issues and pull requests are welcome. Please run `bun run typecheck && bun run build` before opening a PR.
 
