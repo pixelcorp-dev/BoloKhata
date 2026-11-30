@@ -3,6 +3,7 @@ package com.bolokhata.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -621,9 +622,6 @@ private data class DemoView(
     val note: String? = null,
     val reminder: String? = null,
 )
-
-@Composable
-private fun label(key: String, tr: Tr): String = tr.s(key)
 
 private fun buildDemo(text: String, tr: Tr): DemoView {
     val commands = com.bolokhata.app.core.parseCommands(text, emptyList(), tr)
