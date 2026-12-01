@@ -37,71 +37,156 @@ export type Command =
 
 /** Verbs that mean "this is a retail command", used as the hands-free noise gate. */
 const ACTION_VERBS = [
-  "likho", "likh", "likhdo", "likh do", "likhde", "jodo", "jod", "jod do",
-  "kaato", "kato", "kaat do", "jama", "jamaa", "jama kar", "jama kar do",
-  "jama karo", "baaki", "baki", "mangwana", "mangwani", "mangwao", "mangwa",
-  "mangao", "manga do", "bhej", "bhejo", "bhej do", "hatao", "hata", "hata do",
-  "hatado", "kitna", "kitne", "hisaab", "hisab", "order", "restock", "stock",
-  "daal", "dal", "dal do", "daal do", "chadhao", "chada", "chadha do",
-  "pucho", "batao", "bata do", "clear", "paid", "chukaya", "chuka", "bhugtan",
-  "settle", "la do", "laana", "lagao", "udhaar", "udhar",
-  "owe", "owes", "bought", "buy", "took", "gave", "give", "add",
-  "diya", "diye", "liya", "liye", "bheja", "bheje", "sent",
-  "लिखो", "लिख", "जोड़ो", "जोड़", "जमा", "हटाओ", "हटा", "कितना", "कितने",
-  "हिसाब", "बाकी", "उधार", "दिया", "दिए", "दिये", "लिया", "लिए", "भेजा",
-  "भेजे", "मंगवाना", "मंगाओ", "करो", "कर", "काटो", "चढ़ाओ", "बताओ",
-  "पूछो", "ऑर्डर", "रेस्टॉक", "स्टॉक", "दो", "दे",
+  // ---- Hinglish (roman)
+  "likho", "likh", "likhdo", "likh do", "likhde", "likhna", "likhwa", "likhwao",
+  "likh dena", "jodo", "jod", "jod do", "jodna", "jama", "jamaa", "jama kar",
+  "jama kar do", "jama karo", "jama karna", "jama hua", "jama hui", "baaki", "baki",
+  "mangwana", "mangwani", "mangwao", "mangwa", "mangao", "mangana", "manga do",
+  "manga de", "bhej", "bhejo", "bhej do", "bhej dena", "hatao", "hata", "hata do",
+  "hatado", "hatana", "kitna", "kitne", "hisaab", "hisab", "hisaab do",
+  "hisaab karo", "order", "restock", "stock", "stock karo", "restock karo",
+  "supply", "supply karo", "daal", "dal", "dal do", "daal do", "chadhao", "chada",
+  "chadha do", "badha", "badhao", "badha do", "ghata", "ghatao", "ghata do",
+  "kaato", "kato", "kaat do", "kaatna", "kata", "pucho", "poocho", "batao",
+  "bata do", "bata", "dikhao", "dikha do", "clear", "paid", "chukaya", "chuka",
+  "chuka do", "bhugtan", "vasool", "wasool", "vasooli", "wusool", "milao",
+  "mila do", "mil gaya", "aaya", "aaye", "mila", "mile", "la do", "laana", "lana",
+  "lagao", "le lo", "lelo", "de do", "dedo", "udhaar", "udhar", "nikal", "nikalo",
+  "nikaal do", "band karo", "kam karo", "add karo", "settle", "reminder",
+  // ---- English
+  "add", "adds", "added", "record", "log", "note", "enter", "write", "put",
+  "charge", "bill", "debit", "credit", "owe", "owes", "owed", "due", "pending",
+  "bought", "buy", "took", "take", "gave", "give", "given", "paid", "pay",
+  "receive", "received", "collect", "collected", "settled", "cleared", "clear",
+  "order", "ordered", "need", "needed", "bring", "deliver", "delivered", "send",
+  "sent", "remind", "delete", "remove", "cancel", "update", "show", "tell", "ask",
+  "check", "how", "who", "what",
+  // ---- Devanagari
+  "लिखो", "लिख", "लिख दो", "जोड़ो", "जोड़", "जोड़ दो", "जमा", "जमा करो",
+  "हटाओ", "हटा", "हटा दो", "कितना", "कितने", "हिसाब", "हिसाब दो", "बाकी",
+  "उधार", "दिया", "दिए", "दिये", "लिया", "लिए", "भेजा", "भेजे", "भेज दो",
+  "मंगवाना", "मंगाना", "मंगाओ", "मंगवा दो", "मंगा दो", "करो", "कर", "काटो",
+  "चढ़ाओ", "बताओ", "बता दो", "दिखाओ", "पूछो", "ऑर्डर", "रेस्टॉक", "स्टॉक",
+  "दो", "दे", "दे दो", "मिला", "मिले", "वसूल", "वसूली", "भुगतान", "क्लियर",
 ];
 
 const UNDO_WORDS = [
-  "hatao", "hata", "hata do", "hata de", "undo", "rollback", "wapas karo",
-  "हटाओ", "हटा", "हटा दो", "वापस करो", "अंडू",
+  "hatao", "hata", "hata do", "hata de", "hatado", "hatana", "undo", "rollback",
+  "wapas karo", "wapis karo", "wapas lao", "wapas la do", "undo karo", "cancel karo",
+  "cancel last", "rad karo", "radd karo", "mita do", "mitta do", "delete karo",
+  "delete last", "remove last", "last entry", "pichli entry", "pichla hatao",
+  "pichla wala hatao", "galti hui", "galat entry",
+  "हटाओ", "हटा", "हटा दो", "वापस करो", "वापस लाओ", "अंडू", "रद्द करो",
+  "मिटा दो", "पिछला हटाओ", "गलत एंट्री",
 ];
 const QUERY_WORDS = [
+  // ---- Hinglish
   "kis kis", "kis-kis", "kaun kaun", "kaun baaki", "kaun baqi", "kaun baki",
-  "baaki kaun", "baki kaun", "kitna baaki", "kitne baaki",
-  "kitna baki", "kitne baki", "who owes", "hisaab", "hisab", "ledger",
-  "list bhej", "reminder", "khaata batao", "baaki batao",
-  "कौन बाकी", "किस किस", "कितना बाकी", "बाकी बताओ", "हिसाब", "किसका उधार",
-  "सबका", "खाता बताओ",
+  "baaki kaun", "baki kaun", "kitna baaki", "kitne baaki", "kitna baki",
+  "kitne baki", "kiska baaki", "kis ka baaki", "kitna udhaar", "kitne udhaar",
+  "hisaab", "hisab", "hisaab batao", "hisaab do", "hisaab dikhao", "ledger",
+  "khaata batao", "khata batao", "khaata dikhao", "khata dikhao", "baaki batao",
+  "baki batao", "sabka", "sab ka", "sabka hisaab", "poora hisaab", "pura hisaab",
+  "total kitna", "kul kitna", "kitna total", "list bhej", "list bhejo", "reminder",
+  "reminder bhej", "yaad dilao", "pending list", "pending kaun", "kis ka udhaar",
+  "kisne kitna", "kis ne kitna",
+  // ---- English
+  "who owes", "who owe", "who all", "who has", "who is due", "whos due",
+  "who's due", "who is pending", "whos pending", "outstanding", "dues", "due list",
+  "all dues", "pending list", "pending amount", "amount pending", "how much",
+  "how many", "how much due", "how much pending", "total due", "total pending",
+  "ledger summary", "account summary", "statement", "summary", "report",
+  "check balance", "balance batao", "what is due", "whats due", "what's due",
+  "what is pending", "whats pending", "what's pending", "show dues",
+  // ---- Devanagari
+  "कौन बाकी", "किस किस", "कितना बाकी", "कितने बाकी", "बाकी बताओ", "हिसाब",
+  "हिसाब बताओ", "किसका उधार", "सबका", "सबका हिसाब", "खाता बताओ", "खाता दिखाओ",
+  "कुल कितना", "लिस्ट", "रिमाइंडर",
 ];
 const RESTOCK_WORDS = [
-  "mangwana", "mangwani", "mangwao", "mangwa", "mangao", "manga do",
-  "order", "restock", "stock", "laana", "la do", "kal ke liye",
-  "मंगवाना", "मंगवानी", "मंगाओ", "मंगवा", "ऑर्डर", "रेस्टॉक", "स्टॉक",
-  "कल के लिए",
+  "mangwana", "mangwani", "mangwao", "mangwa", "mangao", "mangana",
+  "mangwa do", "manga do", "manga de", "mangwana hai", "mangwana hain",
+  "order", "reorder", "restock", "stock", "stock up", "stock karo",
+  "restock karo", "supply", "supply karo", "supply dena", "delivery", "deliver",
+  "deliver karo", "laana", "lana", "la do", "lane hai", "lana hai", "laana hai",
+  "kal ke liye", "kal ki list", "kal ka order", "aayega", "aayegi", "aana hai",
+  "bhej dena",
+  "मंगवाना", "मंगवानी", "मंगाओ", "मंगवा", "मंगाना", "मंगवा दो", "मंगा दो",
+  "ऑर्डर", "रेस्टॉक", "स्टॉक", "सप्लाई", "कल के लिए", "कल की लिस्ट",
+  "भेज देना", "लाना है", "आएगा", "आएगी",
 ];
 const SETTLE_WORDS = [
-  "jama", "jamaa", "jama kar", "jama karo", "jama kar do", "paid", "clear",
-  "bhugtan", "chuka", "chukaya", "settle", "de diya", "de diye", "wapas kar",
-  "paisa diya", "paisa de diya",
-  "जमा", "जमा कर", "जमा करो", "मिला", "मिले", "चुका", "चुकाया", "भुगतान",
-  "क्लियर",
+  "jama", "jamaa", "jama kar", "jama karo", "jama kar do", "jama karna",
+  "jama hua", "jama hui", "jama ho gaya", "paid", "clear", "cleared",
+  "bhugtan", "chuka", "chukaya", "chuka do", "settle", "settled", "de diya",
+  "de diye", "de gaya", "wapas kar", "wapas kiya", "paisa diya",
+  "paisa de diya", "paise diye", "paisa mila", "paise mile", "paisa aaya",
+  "paise aaye", "vasool", "wasool", "vasooli", "wusool", "mil gaya",
+  "mil gaye", "receive", "received", "got", "collect", "collected",
+  "collection", "returned", "gave back", "paid off", "paid up", "deposit",
+  "deposited", "repaid", "refund", "transferred",
+  "जमा", "जमा कर", "जमा करो", "मिला", "मिले", "पैसे मिले", "चुका", "चुकाया",
+  "चुका दिया", "भुगतान", "क्लियर", "वसूल", "वसूली", "दे दिया", "वापस मिला",
 ];
 /** "… diya" / "… gave" with an agent ("ne") means money received. */
 const GIVE_VERBS = [
-  "diya", "diye", "bheja", "bheje", "gave", "give", "sent",
-  "दिया", "दिए", "दिये", "भेजा", "भेजे",
+  "diya", "diye", "bheja", "bheje", "gave", "give", "given", "sent",
+  "handed", "returned", "transferred", "deposited",
+  "दिया", "दिए", "दिये", "भेजा", "भेजे", "लौटाया",
 ];
 /** Explicit credit wording, where a give-verb is still a new udhaar. */
 const CREDIT_PHRASES = [
   "udhaar diya", "udhar diya", "credit diya", "udhaar de diya", "udhar de diya",
-  "gave udhaar", "gave credit", "give udhaar", "give credit", "on credit",
-  "उधार दिया", "उधार दिए", "उधार दिये", "उधार पर", "क्रेडिट पर",
+  "udhaar de do", "udhar de do", "udhaar me", "udhar me", "udhaar mein",
+  "udhar mein", "udhaar pe", "udhar pe", "udhaar par", "udhar par", "credit me",
+  "credit mein", "credit pe", "credit par", "on credit", "on udhaar", "on udhar",
+  "gave udhaar", "gave credit", "give udhaar", "give credit", "udhaar likho",
+  "udhar likho",
+  "उधार दिया", "उधार दिए", "उधार दिये", "उधार पर", "उधार में", "क्रेडिट पर",
+  "क्रेडिट में",
 ];
 const REPAIR_CUES = [
-  "nahi", "nahin", "nai", "matlab", "sorry", "galat", "arre nahi", "actually",
-  "नहीं", "मतलब", "गलती", "सॉरी",
+  "nahi", "nahin", "nai", "nhi", "matlab", "matlb", "sorry", "galat", "galti",
+  "arre nahi", "actually", "i mean", "i meant", "no", "rather", "instead",
+  "correction", "typo", "mistake", "yaani", "yani",
+  "नहीं", "मतलब", "गलती", "गलत", "सॉरी", "सुधार", "माफ",
 ];
 
 const NAME_STOPWORDS = new Set([
-  "aaj", "kal", "abhi", "parso", "subah", "shaam", "raat", "kis", "kis-kis",
-  "kaun", "kaunse", "sab", "sabka", "total", "kitna", "kitne", "udhaar", "udhar",
-  "baaki", "baki", "hisaab", "hisab", "ledger", "list", "reminder", "ek", "aur",
-  "please", "plz", "bhaiya", "sahab", "who", "whom", "money", "due", "owes", "ne",
+  // time, question and money words
+  "aaj", "kal", "abhi", "parso", "subah", "dopahar", "shaam", "raat", "baje",
+  "kis", "kis-kis", "kaun", "kaun-kaun", "kaunse", "sab", "sabka", "sabki",
+  "total", "kul", "kitna", "kitne", "kitni", "udhaar", "udhar", "baaki", "baki",
+  "hisaab", "hisab", "ledger", "list", "reminder", "khaata", "khata", "account",
+  // Hinglish pronoun forms — a pronoun is never a customer name
+  "main", "mai", "mein", "hum", "humne", "humko", "mujhe", "mujhko", "mera",
+  "mere", "meri", "apna", "apne", "apni", "tera", "tere", "teri", "tum",
+  "tumne", "tumko", "woh", "wo", "usne", "uska", "uske", "uski", "usko",
+  "unka", "unke", "unki", "unko", "yeh", "ye", "isne", "iska", "iske", "iski",
+  "isko", "inko", "inhe", "unhe", "aap", "aapka", "aapke", "aapki",
+  // fillers
+  "ek", "aur", "bhi", "hi", "bas", "sirf", "thoda", "bahut", "zyada", "jyada",
+  "phir", "fir", "ab", "toh", "to", "na", "naa", "haan", "han", "nahi", "nhi",
+  "please", "plz", "yaar", "bhidu", "sahab", "sahib", "bhaiya", "madam", "sir",
+  "ji", "ok", "okay", "hmm", "arre", "arey",
+  // English pronouns, auxiliaries and prepositions
+  "i", "me", "my", "mine", "we", "us", "our", "you", "your", "he", "him",
+  "his", "she", "her", "they", "them", "their", "it", "its", "this", "that",
+  "these", "those", "who", "whom", "whose", "what", "which", "the", "a", "an",
+  "is", "are", "was", "were", "be", "been", "has", "have", "had", "will",
+  "would", "should", "can", "could", "did", "does", "do", "done", "for", "to",
+  "from", "by", "at", "on", "in", "with", "about", "some", "any", "all",
+  "more", "much", "many", "than", "then", "there", "here", "now", "today",
+  "tomorrow", "yesterday", "money", "due", "owes", "owe", "thanks", "thank",
+  "yes", "note", "add", "amount", "rupees", "rupee",
+  // "Ramesh ne 100 diye" — the agent postposition is not part of the name
+  "ne",
   "कौन", "किस", "किसका", "सब", "सबका", "कुल", "कितना", "कितने", "आज", "कल",
   "अभी", "उधार", "जमा", "बाकी", "हिसाब", "खाता", "लिस्ट", "पैसा", "पैसे",
-  "और", "ने",
+  "और", "ने", "मैं", "हम", "वो", "वह", "ये", "यह", "मेरा", "मेरे", "मेरी",
+  "उसका", "उसके", "उसकी", "इसका", "इसके", "इसकी", "कुछ", "बहुत", "थोड़ा",
+  "फिर", "अब", "बस", "सिर्फ", "ही", "भी", "ना", "हाँ", "नहीं", "मतलब",
+  "यार", "भाई", "जी", "साहब", "मैडम",
 ]);
 
 const ITEM_FILLERS = new Set([
@@ -124,6 +209,18 @@ const ITEM_FILLERS = new Set([
   "जल्दी", "वापस", "वाला", "वाली", "बाकी", "कुल", "मंगवाना", "मंगाओ",
   "ऑर्डर", "किए", "किया", "किये", "गया", "गई", "गए", "हुआ", "हुई",
   "हुए", "करना", "करने", "करके", "बोलो", "बोल", "सुनो",
+  // ---- English function words, so "for milk and sugar to Ramesh" keeps two clean items
+  "for", "to", "from", "with", "by", "at", "on", "in", "into", "of", "about",
+  "some", "any", "all", "also", "too", "just", "only", "each", "per", "a", "an",
+  "sir", "madam", "ok", "okay", "yes", "record", "log", "note", "put", "enter",
+  "write", "charge", "bill", "debit", "account", "balance", "ledger", "amount",
+  "today", "tomorrow", "yesterday", "morning", "evening", "night",
+  // ---- Hinglish particles and helpers
+  "hoga", "hogi", "honge", "hona", "hone", "hua", "hui", "hue", "baje", "bajay",
+  "subah", "dopahar", "shaam", "raat", "parso", "thoda", "zyada", "jyada", "bas",
+  "hi", "na", "naa", "phir", "fir", "yaar", "bhidu", "dena", "dijiye", "kijiye",
+  "होगा", "होगी", "होंगे", "होना", "लिए", "बजे", "सुबह", "दोपहर", "शाम", "रात",
+  "थोड़ा", "ज़्यादा", "बस", "फिर", "अब", "यार", "देना", "दीजिए", "कीजिए",
 ]);
 
 /** Verbs that make a following "do"/"de" grammatical rather than a number. */
@@ -132,6 +229,13 @@ const VERBS_BEFORE_PARTICLE = new Set([
   "hata", "hatao", "mangwa", "mangwao", "mangao", "mangwana", "la", "le", "daal",
   "dal", "chadha", "chadhao", "de", "dijiye", "bata", "batao", "jod", "jodo",
   "kato", "kaato", "order", "pucho", "lagao",
+  // Hinglish helpers that also take a bare "do" / "de"
+  "likhwa", "likhwao", "karwa", "karwao", "nikal", "nikalo", "ghata", "ghatao",
+  "badha", "badhao", "milao", "mila", "pahuncha", "pahunchao", "dikha", "dikhao",
+  "supply", "vasool", "wasool",
+  // English
+  "add", "put", "log", "note", "record", "send", "give", "gave", "take", "bring",
+  "buy", "pay", "paid", "settle", "clear", "charge", "bill",
 ]);
 
 function dropFillerParticles(tokens: string[]): string[] {
@@ -189,11 +293,47 @@ function filterNameTokens(tokens: string[], strict = true): string[] {
   );
 }
 
-/** Pulls the customer name out of "Ramesh Sharma ke khaate mein …". */
-function guessNameFromText(text: string): string | null {
+/**
+ * A customer already in the ledger, wherever the sentence happens to mention it.
+ * Longest run wins, so "Ramesh Sharma" beats a second customer called "Ramesh".
+ * The matched words are returned as they were said — not the ledger's spelling —
+ * so matchCustomers() still gets to ask when two customers share a name.
+ */
+function knownCustomerMention(tokens: string[], customers: Customer[]): string | null {
+  let best: { text: string; length: number } | null = null;
+  for (const customer of customers) {
+    const wanted = normalizeName(customer.name).split(" ").filter(Boolean);
+    if (wanted.length === 0) continue;
+    for (let i = 0; i + wanted.length <= tokens.length; i += 1) {
+      let hit = true;
+      for (let j = 0; j < wanted.length; j += 1) {
+        if (tokens[i + j] !== wanted[j]) {
+          hit = false;
+          break;
+        }
+      }
+      if (hit && (!best || wanted.length > best.length)) {
+        best = { text: tokens.slice(i, i + wanted.length).join(" "), length: wanted.length };
+      }
+    }
+  }
+  return best?.text ?? null;
+}
+
+/**
+ * Pulls the customer name out of a sentence. Four word orders are understood:
+ * "Ramesh Sharma ke khaate mein …" and "Ramesh Sharma ko …" (postposition),
+ * "Add 140 for milk to Ramesh Sharma" (English preposition before the name),
+ * "Ramesh Sharma 140 likho" (name first), and any mention of a known customer.
+ */
+function guessNameFromText(text: string, customers: Customer[] = []): string | null {
+  const words = tokenize(text);
+  const known = knownCustomerMention(words, customers);
+  if (known) return known;
+
   // Any script, so "रमेश को 140" names the same customer as "Ramesh ko 140".
   const possessive =
-    /(?:^|\s)([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})\s+(?:ke\s+khaate|ke\s+khate|ke\s+khaata|ke\s+khata|ka\s+khaata|ka\s+khaate|ka\s+hisaab|ke\s+hisaab|ka\s+hisab|ke\s+hisab|ka\s+baaki|ka|ke|ki|ko|के\s+खाते|के\s+खाता|का\s+खाता|का\s+हिसाब|के\s+हिसाब|का\s+बाकी|को|के|का|की|में)(?=\s|$)/gu;
+    /(?:^|\s)([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,2})\s+(?:ke\s+khaate|ke\s+khate|ke\s+khaata|ke\s+khata|ka\s+khaata|ka\s+khaate|ka\s+hisaab|ke\s+hisaab|ka\s+hisab|ke\s+hisab|ka\s+baaki|ke\s+naam|ke\s+account|ka\s+account|ka|ke|ki|ko|के\s+खाते|के\s+खाता|का\s+खाता|का\s+हिसाब|के\s+हिसाब|का\s+बाकी|के\s+नाम|को|के|का|की|में)(?=\s|$)/gu;
   // Speech often keeps the capital letter on a name; the pattern is lowercase.
   const haystack = text.toLowerCase();
   let match: RegExpExecArray | null;
@@ -207,9 +347,26 @@ function guessNameFromText(text: string): string | null {
   }
   if (best) return best;
 
+  // "Add 140 for milk and sugar to Ramesh Sharma" — the name follows an English
+  // preposition (or a Hinglish "ko/se" that ended up in front of it).
+  const prefixed = /(?:^|\s)(?:to|from|towards|ko|se)\s+([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,5})/gu;
+  let prefixedBest: string | null = null;
+  while ((match = prefixed.exec(haystack)) !== null) {
+    const nameWords: string[] = [];
+    for (const word of match[1].split(/\s+/)) {
+      // Stop at the next function word: "to Suresh for rice" is Suresh, not rice.
+      if (NAME_STOPWORDS.has(word) || ITEM_FILLERS.has(word) || isNumberToken(word)) break;
+      nameWords.push(word);
+      if (nameWords.length === 3) break;
+    }
+    const name = filterNameTokens(nameWords);
+    if (name.length > 0) prefixedBest = name.slice(-3).join(" ");
+  }
+  if (prefixedBest) return prefixedBest;
+
   // Fallback: leading words that are not numbers, money or verbs.
   const leading: string[] = [];
-  for (const token of tokenize(text)) {
+  for (const token of words) {
     if (/^\d/.test(token) || isMoneyWord(token) || token in MEASURE_UNITS) break;
     if (ITEM_FILLERS.has(token) || token.length < 2) {
       if (leading.length > 0) break;
@@ -236,7 +393,8 @@ function matchCustomers(guess: string, customers: Customer[]): Customer[] {
 function extractItems(tokens: string[]): string[] {
   const groups: string[][] = [[]];
   for (const token of tokens) {
-    if (token === "aur") {
+    // "doodh aur chini", "milk and sugar", "दूध और चीनी" — one splitter for all three.
+    if (token === "aur" || token === "and" || token === "और") {
       groups.push([]);
       continue;
     }
@@ -269,8 +427,10 @@ function parseLedger(text: string, customers: Customer[]): Command {
   const tokens = dropFillerParticles(tokenize(text));
   const padded = ` ${tokens.join(" ")} `;
   const direction = directionOf(padded, tokens);
-  const guess = guessNameFromText(text);
-  const guessTokens = new Set((guess ?? "").split(" ").filter(Boolean));
+  const guess = guessNameFromText(text, customers);
+  // The guessed name may come back as the ledger's capitalised name; the tokens
+  // being stripped from the item list are lowercase, so normalise first.
+  const guessTokens = new Set(normalizeName(guess ?? "").split(" ").filter(Boolean));
   // Don't repeat the customer's name as a billed item when the amount came first
   // ("250 rupaye Ramesh ko udhaar").
   const itemsAfter = (end: number) =>
@@ -387,7 +547,7 @@ function parseRestock(text: string): Command {
 }
 
 function parseQuery(text: string, customers: Customer[]): Command {
-  const guess = guessNameFromText(text);
+  const guess = guessNameFromText(text, customers);
   if (!guess) return { type: "query", customerName: null };
   const matches = matchCustomers(guess, customers);
   return { type: "query", customerName: matches.length ? matches[0].name : titleCase(guess) };
@@ -406,7 +566,7 @@ function splitCompound(tokens: string[]): { ledger: string[]; restock: string[] 
   if (!hasLedger) return null;
 
   let start = restockAt;
-  while (start > 0 && tokens[start - 1] !== "aur") start -= 1;
+  while (start > 0 && !["aur", "and", "और"].includes(tokens[start - 1]!)) start -= 1;
   if (start === 0) return null;
 
   const restock = tokens.slice(start);

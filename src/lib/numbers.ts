@@ -30,6 +30,38 @@ const NUMBER_WORDS: Record<string, number> = {
   "आठ": 8, "नौ": 9, "दस": 10, "बारह": 12, "तेरह": 13, "पंद्रह": 15, "बीस": 20,
   "तीस": 30, "चालीस": 40, "पचास": 50, "साठ": 60, "सत्तर": 70, "अस्सी": 80,
   "नब्बे": 90, "सौ": 100, "हजार": 1000, "हज़ार": 1000, "लाख": 100000,
+  // Hinglish 33–99 — a shopkeeper says "pachpan", not "fifty five"
+  taintees: 33, chautees: 34, chhattees: 36, chhattis: 36, saintees: 37,
+  adtees: 38, untalis: 39, chalis: 40,
+  iktalis: 41, bayalis: 42, taintalis: 43, chautalis: 44, chhiyalis: 46,
+  saintalis: 47, adhtalis: 48, unchas: 49,
+  ikyavan: 51, bavan: 52, tirpan: 53, chauvan: 54, pachpan: 55, chhappan: 56,
+  sattavan: 57, atthavan: 58, unsath: 59,
+  iksath: 61, basath: 62, tirsath: 63, chausath: 64, paisath: 65, chhiyasath: 66,
+  sarsath: 67, adsath: 68, unhattar: 69,
+  ikhattar: 71, bahattar: 72, tihattar: 73, chauhattar: 74, pachattar: 75,
+  chhihattar: 76, satahattar: 77, athhattar: 78, unasi: 79,
+  ikyaasi: 81, bayaasi: 82, tiraasi: 83, chauraasi: 84, pachaasi: 85,
+  chhiyaasi: 86, sataasi: 87, athaasi: 88, navaasi: 89,
+  ikyaanve: 91, baanve: 92, tiraanve: 93, chauraanve: 94, pachaanve: 95,
+  chhiyaanve: 96, sattaanve: 97, atthaanve: 98, ninyaanve: 99,
+  // Devanagari 21–99
+  "इक्कीस": 21, "बाईस": 22, "तेईस": 23, "चौबीस": 24, "पच्चीस": 25,
+  "छब्बीस": 26, "सत्ताईस": 27, "अट्ठाईस": 28, "उनतीस": 29,
+  "इकतीस": 31, "बत्तीस": 32, "तैंतीस": 33, "चौंतीस": 34, "पैंतीस": 35,
+  "छत्तीस": 36, "सैंतीस": 37, "अड़तीस": 38, "उनतालीस": 39,
+  "इकतालीस": 41, "बयालीस": 42, "तैंतालीस": 43, "चवालीस": 44, "पैंतालीस": 45,
+  "छियालीस": 46, "सैंतालीस": 47, "अड़तालीस": 48, "उनचास": 49,
+  "इक्यावन": 51, "बावन": 52, "तिरपन": 53, "चौवन": 54, "पचपन": 55,
+  "छप्पन": 56, "सत्तावन": 57, "अट्ठावन": 58, "उनसठ": 59,
+  "इकसठ": 61, "बासठ": 62, "तिरसठ": 63, "चौंसठ": 64, "पैंसठ": 65,
+  "छियासठ": 66, "सड़सठ": 67, "अड़सठ": 68, "उनहत्तर": 69,
+  "इकहत्तर": 71, "बहत्तर": 72, "तिहत्तर": 73, "चौहत्तर": 74, "पचहत्तर": 75,
+  "छिहत्तर": 76, "सतहत्तर": 77, "अठहत्तर": 78, "उन्नासी": 79,
+  "इक्यासी": 81, "बयासी": 82, "तिरासी": 83, "चौरासी": 84, "पचासी": 85,
+  "छियासी": 86, "सत्तासी": 87, "अट्ठासी": 88, "नवासी": 89,
+  "इक्यानवे": 91, "बानवे": 92, "तिरानवे": 93, "चौरानवे": 94, "पचानवे": 95,
+  "छियानवे": 96, "सत्तानवे": 97, "अट्ठानवे": 98, "निन्यानवे": 99,
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
   nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14,
   fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
@@ -43,7 +75,8 @@ const FRACTIONS: Record<string, number> = {
   dhai: 2.5, dhaai: 2.5, dhaayi: 2.5,
   paune: 0.75, pauna: 0.75, pone: 0.75,
   aadha: 0.5, adha: 0.5, aadhi: 0.5,
-  "सवा": 1.25, "डेढ़": 1.5, "ढाई": 2.5, "पौने": 0.75, "आधा": 0.5,
+  saadhe: 3.5, saadha: 3.5,
+  "सवा": 1.25, "डेढ़": 1.5, "ढाई": 2.5, "पौने": 0.75, "आधा": 0.5, "साढ़े": 3.5,
 };
 
 /** How a fraction shifts a following whole number: "paune do" = 1.75. */
@@ -53,14 +86,17 @@ const FRACTION_DELTA: Record<string, number> = {
   dhai: 0.5, dhaai: 0.5, dhaayi: 0.5,
   paune: -0.25, pauna: -0.25, pone: -0.25,
   aadha: 0.5, adha: 0.5, aadhi: 0.5,
-  "सवा": 0.25, "डेढ़": 0.5, "ढाई": 0.5, "पौने": -0.25, "आधा": 0.5,
+  // "saadhe teen sau" = 350, not 300
+  saadhe: 0.5, saadha: 0.5,
+  "सवा": 0.25, "डेढ़": 0.5, "ढाई": 0.5, "पौने": -0.25, "आधा": 0.5, "साढ़े": 0.5,
 };
 
 /** Words that scale the preceding number ("do sau" = 200). */
 const MULTIPLIERS: Record<string, number> = {
   sau: 100, so: 100, hazaar: 1000, hazar: 1000, hajaar: 1000, lakh: 100000,
+  crore: 10000000,
   hundred: 100, thousand: 1000,
-  "सौ": 100, "हजार": 1000, "हज़ार": 1000, "लाख": 100000,
+  "सौ": 100, "हजार": 1000, "हज़ार": 1000, "लाख": 100000, "करोड़": 10000000,
 };
 
 /** Retail package / weight units a shopkeeper actually speaks. */
@@ -77,15 +113,28 @@ export const MEASURE_UNITS: Record<string, string> = {
   botal: "bottle", botalen: "bottle",
   box: "box", boxes: "box", bag: "bag", bags: "bag", tin: "tin", tins: "tin",
   jar: "jar", jars: "jar", sack: "bori", sacks: "bori",
+  // bags, cases and bulk weights a kirana speaks
+  thaila: "bag", thaili: "bag", goni: "bori", bojha: "bag",
+  tray: "tray", trays: "tray", strip: "strip", strips: "strip", tube: "tube",
+  sachet: "packet", sachets: "packet", pouch: "packet", pouches: "packet",
+  refill: "packet", can: "tin", cans: "tin", case: "box", cases: "box",
+  crate: "peti", crates: "peti", drum: "drum", drums: "drum",
+  ton: "ton", tonne: "ton", tonnes: "ton", quintal: "quintal",
+  litter: "litre", ltrs: "litre", lts: "litre",
+  pair: "pair", pairs: "pair", set: "set", sets: "set",
+  roll: "roll", rolls: "roll", sheet: "sheet", sheets: "sheet",
+  tablet: "strip", tablets: "strip",
   "किलो": "kilo", "किलोग्राम": "kilo", "ग्राम": "gram", "लीटर": "litre",
   "पेटी": "peti", "पेटियां": "peti", "पैकेट": "packet", "दर्जन": "darjan",
   "बोरी": "bori", "बोतल": "bottle", "डिब्बा": "dabba", "पीस": "piece",
+  "थैला": "bag", "गोणी": "bori", "टन": "ton", "क्विंटल": "quintal",
+  "पुड़िया": "packet", "पुड़ी": "packet", "सैशे": "packet", "केस": "box",
 };
 
 const MONEY_WORDS = new Set([
   "rupaye", "rupaya", "rupee", "rupees", "rupya", "rupay", "rupiya", "rs", "rps",
-  "paisa", "paise",
-  "रुपये", "रुपया", "रुपए", "रुपय", "पैसे", "पैसा",
+  "rupaiya", "rupaiye", "rupiyas", "inr", "taka", "paisa", "paise",
+  "रुपये", "रुपया", "रुपए", "रुपय", "रुपयों", "पैसे", "पैसा", "टका",
 ]);
 
 export function normalizeText(raw: string): string {
