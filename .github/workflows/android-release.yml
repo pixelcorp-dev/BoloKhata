@@ -42,6 +42,7 @@ jobs:
             exit 1
           fi
           ls -lh "$apk"
+          echo "sha=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -55,9 +56,11 @@ jobs:
 
             - Android 8.0 (API 26) and newer, no Play Store needed
             - Works offline with the built-in Hinglish parser; AI keys are optional
-            - Signed with the project release key, so updates install over the previous version
+            - Signed with a local development key (the release keystore is not in the repo), so a phone
+              that already has an older BoloKhata must export a backup first
+              (Settings → Share a backup) and uninstall it before installing this one
             - Package: `com.bolokhata.app`
 
-            SHA-256: `63118ae6378d78f5ecbe3c850513aa283325ff96ef71a8af4837d84b05573352` (signing certificate)
+            SHA-256 of this APK: `${{ steps.apk.outputs.sha }}`
           files: ${{ steps.ver.outputs.apk }}
           fail_on_unmatched_files: true

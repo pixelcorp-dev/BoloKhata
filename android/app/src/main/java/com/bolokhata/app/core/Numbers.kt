@@ -176,8 +176,8 @@ fun findNumbers(tokens: List<String>): List<FoundNumber> {
             } else if (FRACTION_DELTA.containsKey(token)) {
                 val nextToken = tokens.getOrNull(i + 1)
                 val nextPart = nextToken?.let { readNumberToken(it) }
-                if (nextPart != null && !nextPart.isMultiplier && nextToken != null &&
-                    !FRACTION_DELTA.containsKey(nextToken)
+                if (nextToken != null && !FRACTION_DELTA.containsKey(nextToken) &&
+                    nextPart != null && !nextPart.isMultiplier
                 ) {
                     // "paune do sau" = 175, not 275.
                     pending += nextPart.value + FRACTION_DELTA.getValue(token)
@@ -215,7 +215,7 @@ fun findNumbers(tokens: List<String>): List<FoundNumber> {
 /** Indian-format currency, no decimals for whole rupees. */
 fun rupees(value: Double): String {
     val rounded = round2(value)
-    val format = NumberFormat.getNumberInstance(Locale("en", "IN"))
+    val format = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"))
     format.maximumFractionDigits = if (rounded == floor(rounded)) 0 else 2
     format.minimumFractionDigits = 0
     format.isGroupingUsed = true

@@ -46,7 +46,8 @@ class SpeechController(context: Context) {
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
                     override fun onDone(utteranceId: String?) = finishSpeech()
-                    @Deprecated("Deprecated in Java")
+                    // onError(String) is deprecated in the platform API but still needs an override.
+                    @Suppress("OVERRIDE_DEPRECATION")
                     override fun onError(utteranceId: String?) = finishSpeech()
                     override fun onError(utteranceId: String?, errorCode: Int) = finishSpeech()
                 })
@@ -179,7 +180,8 @@ class SpeechController(context: Context) {
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = Unit
             override fun onDone(utteranceId: String?) = finishSpeech()
-            @Deprecated("Deprecated in Java")
+            // onError(String) is deprecated in the platform API but still needs an override.
+            @Suppress("OVERRIDE_DEPRECATION")
             override fun onError(utteranceId: String?) = finishSpeech()
             override fun onError(utteranceId: String?, errorCode: Int) = finishSpeech()
         })

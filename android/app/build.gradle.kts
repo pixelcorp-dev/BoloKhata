@@ -25,9 +25,8 @@ android {
         applicationId = "com.bolokhata.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
-        resourceConfigurations += listOf("en", "hi")
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     signingConfigs {
@@ -63,6 +62,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // Only English and Hindi resources ship in the APK.
+    androidResources {
+        localeFilters += listOf("en", "hi")
     }
 
     packaging {

@@ -295,7 +295,7 @@ Still needed:
       not actually offline-first yet (`vite-plugin-pwa`).
 - [ ] **Tests.** `vitest` over `src/lib/parser.ts`, `numbers.ts`, and the `/api` handlers.
 - [ ] **Audio cache** for repeated TTS replies.
-- [ ] **Real auth** (a shop PIN, or Sign in with Freebuff) before any public deployment that holds
+- [ ] **Real auth** (a shop PIN, or a proper sign-in flow) before any public deployment that holds
       API keys — same-origin checks stop other websites, not a visitor.
 - [ ] Screenshots or a demo clip, `CONTRIBUTING.md`, issue templates, Dependabot.
 - [ ] Tag `v0.1.0`.
