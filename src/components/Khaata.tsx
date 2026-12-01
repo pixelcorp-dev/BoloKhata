@@ -22,6 +22,8 @@ export function Khaata({ views }: Props) {
   useLang();
   const [openId, setOpenId] = useState<string | null>(null);
   const [phoneDraft, setPhoneDraft] = useState("");
+  // Which contact is asking "really clear the whole bill?" — money never moves on one tap.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const pending = views.filter((view) => view.balance > 0);
   const cleared = views.filter((view) => view.balance === 0);
@@ -54,6 +56,7 @@ export function Khaata({ views }: Props) {
                 aria-expanded={open}
                 onClick={() => {
                   setOpenId(open ? null : view.customer.id);
+                  setConfirmId(null);
                   setPhoneDraft(view.customer.phone ?? "");
                 }}
               >
@@ -138,6 +141,42 @@ export function Khaata({ views }: Props) {
                     />
                     <button type="submit">{t("khaata.save")}</button>
                   </form>
+
+                  {view.balance > 0 ? (
+                    confirmId === view.customer.id ? (
+                      <div className="clear-confirm">
+                        <span>{t("khaata.clearConfirm", { amount: rupees(view.balance) })}</span>
+                        <span className="clear-actions">
+                          <button
+                            type="button"
+                            className="clear-bill-btn is-primary"
+                            onClick={() => {
+                              // Settles every open bill at once; the 10s Undo pill stays available.
+                              ledgerStore.addJama(view.customer.name, view.balance, "tap");
+                              setConfirmId(null);
+                            }}
+                          >
+                            {t("khaata.clearYes")}
+                          </button>
+                          <button
+                            type="button"
+                            className="clear-bill-btn"
+                            onClick={() => setConfirmId(null)}
+                          >
+                            {t("khaata.clearCancel")}
+                          </button>
+                        </span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="clear-bill-btn"
+                        onClick={() => setConfirmId(view.customer.id)}
+                      >
+                        {t("khaata.clearBill")} · {rupees(view.balance)}
+                      </button>
+                    )
+                  ) : null}
 
                   {view.balance > 0 ? (
                     <a
