@@ -125,9 +125,33 @@ const SETTLE_WORDS = [
   "mil gaye", "receive", "received", "got", "collect", "collected",
   "collection", "returned", "gave back", "paid off", "paid up", "deposit",
   "deposited", "repaid", "refund", "transferred",
+  "ada kiya", "ada kar diya", "ada kar do", "bhar diya", "de dala", "chukaye",
+  // "Ramesh ne 500 pay kiya" — "pay" alone stays unknown, but the verb after it decides.
+  "pay kiya", "pay kar", "pay kar diya", "pay kar do", "pay karna", "pay diya",
+  "payment kiya", "payment kar", "payment kar diya", "payment kar do", "payment karna",
+  "chukai", "jama kar diya", "jama kar diye", "jama kiya", "vasool ho gaya",
   "जमा", "जमा कर", "जमा करो", "मिला", "मिले", "पैसे मिले", "चुका", "चुकाया",
   "चुका दिया", "भुगतान", "क्लियर", "वसूल", "वसूली", "दे दिया", "वापस मिला",
+  "अदा किया", "अदा कर दिया", "जमा कर दिया", "जमा किया", "वसूल हो गया",
 ];
+/**
+ * Stems of every "money came back" word, with the inflections that mean it.
+ * "payed" is a common misspelling of "paid" and used to fall through to the
+ * udhaar default, which doubled the customer's balance instead of clearing it.
+ * Only inflected forms count, so a customer called "Payal" stays a name.
+ */
+const SETTLE_STEMS = [
+  "pay", "settl", "clear", "chuk", "vasool", "wasool", "wusool", "jama",
+  "deposit", "repay", "refund", "collect", "receiv", "reciev", "bhugtan", "bhugtaan",
+];
+const SETTLE_SUFFIXES = ["ed", "d", "es", "s", "ing", "ment", "ments"];
+
+function looksSettled(tokens: string[]): boolean {
+  return tokens.some((token) =>
+    SETTLE_STEMS.some((stem) => SETTLE_SUFFIXES.some((suffix) => token === stem + suffix)),
+  );
+}
+
 /** "… diya" / "… gave" with an agent ("ne") means money received. */
 const GIVE_VERBS = [
   "diya", "diye", "bheja", "bheje", "gave", "give", "given", "sent",
@@ -199,7 +223,9 @@ const ITEM_FILLERS = new Set([
   "rupee", "rupees", "rupya", "rupay", "paisa", "paise", "rs", "mangwana",
   "mangwani", "mangao", "mangwao", "order", "karna", "karni", "chahiye", "liye",
   "ke", "stock", "restock", "lo", "le", "dena", "dijiye", "kijiye", "raha", "rahi",
-  "rahe", "batao", "bata", "bhej", "bhejo", "paid", "pay", "payment",
+  "rahe", "batao", "bata", "bhej", "bhejo", "paid", "payed", "pay", "payment",
+  "payments", "pays", "paying", "bhejna", "chukaye", "chukai", "chukaya", "ada",
+  "kiya", "kiye", "kari", "kare", "di", "diye", "diya",
   "owe", "owes", "bought", "buy", "took", "gave", "give", "add", "adds",
   "settled", "received", "sent",
   "को", "का", "के", "की", "में", "मे", "से", "ने", "है", "हैं", "था", "थी",
@@ -410,7 +436,7 @@ function extractItems(tokens: string[]): string[] {
 function directionOf(padded: string, tokens: string[]): Direction {
   // "50 udhaar diya" is a new debt, even though it ends in "diya".
   if (has(padded, CREDIT_PHRASES)) return "udhaar";
-  if (has(padded, SETTLE_WORDS)) return "jama";
+  if (has(padded, SETTLE_WORDS) || looksSettled(tokens)) return "jama";
   // "Ramesh ne 50 diya" / "Ramesh gave 50" is money received;
   // "Ramesh ko 50 diya" is a new udhaar, so the bare verb is not enough.
   const gave =
