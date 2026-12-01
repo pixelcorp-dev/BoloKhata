@@ -107,6 +107,8 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
   };
 
   const begin = useCallback(() => {
+    // A pending hands-free restart must not race this call into two recognizers.
+    clearTimer();
     paused.current = false;
     const Recognizer = getRecognizer();
     if (!Recognizer) {
@@ -121,7 +123,8 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
 
     const rec = new Recognizer();
     rec.lang = lang;
-    rec.continuous = false;
+    // Hands-free keeps one streaming session open; push-to-talk ends after a sentence.
+    rec.continuous = keepAlive.current;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
@@ -146,7 +149,12 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
         keepAlive.current = false;
         setError(t("speech.micBlocked"));
       } else if (event.error === "network") {
+        // Restarting every 450 ms against a dead service would only spin.
+        keepAlive.current = false;
         setError(t("speech.network"));
+      } else if (event.error === "audio-capture") {
+        keepAlive.current = false;
+        setError(t("speech.micBlocked"));
       }
     };
 
@@ -192,11 +200,9 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
       else setError(t("speech.notUnderstood"));
     } catch (caught) {
       if (session !== sessionRef.current) return;
-      setError(
-        caught instanceof Error
-          ? `AssemblyAI: ${caught.message}`
-          : t("speech.asrFailed"),
-      );
+      // Provider detail belongs in the console, not in a shopkeeper's face.
+      console.warn("[speech] transcription failed", caught);
+      setError(t("speech.asrFailed"));
     } finally {
       if (session === sessionRef.current) setBusy(false);
     }
@@ -206,6 +212,12 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
     if (!recorderSupported()) {
       setError(t("speech.noRecording"));
       return;
+    }
+    // Switching capture modes: never leave the streaming recognizer on the mic.
+    try {
+      recRef.current?.abort();
+    } catch {
+      // ignore
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -320,7 +332,8 @@ export function useDictation({ lang = speechLang(), onFinal }: DictationOptions)
       } catch {
         // ignore
       }
-      releaseStream();
+      // Drop an in-flight recording instead of transcribing after unmount.
+      discardRecording();
     };
   }, []);
 
@@ -380,14 +393,24 @@ function browserSpeak(text: string, onEnd: () => void): void {
   if (voice) utterance.voice = voice;
 
   let done = false;
+  let guard: number | undefined;
   const finish = () => {
     if (done) return;
     done = true;
+    if (guard !== undefined) window.clearTimeout(guard);
     onEnd();
   };
   utterance.onend = finish;
   utterance.onerror = finish;
-  synth.speak(utterance);
+  // Chrome sometimes swallows onend (background tab, missing voice pack). Without
+  // this guard, hands-free would stay paused after a silent reply and the mic
+  // would look broken until the page was reloaded.
+  guard = window.setTimeout(finish, Math.min(20_000, 2_500 + text.length * 90));
+  try {
+    synth.speak(utterance);
+  } catch {
+    finish();
+  }
 }
 
 /**

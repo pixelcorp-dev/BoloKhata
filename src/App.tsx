@@ -362,15 +362,16 @@ function App() {
     : 0;
 
   function toggleTalk() {
-    if (dictation.listening) {
+    // The switch, the ref and the recognizer must always agree. Pressing talk
+    // while hands-free is on used to stop the mic but leave the mode latched,
+    // so the next spoken command was still filtered out as counter chatter.
+    if (dictation.listening || handsFreeRef.current) {
+      handsFreeRef.current = false;
+      setHandsFree(false);
       dictation.stop();
       return;
     }
     stopSpeaking();
-    if (handsFreeRef.current) {
-      handsFreeRef.current = false;
-      setHandsFree(false);
-    }
     dictation.start(false);
   }
 
